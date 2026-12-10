@@ -25,7 +25,8 @@ CASES = [
     # Notice 2025-5
     ("mileage_business", 2025, None, 0.70), ("mileage_medical", 2025, None, 0.21),
     ("mileage_charity", 2025, None, 0.14),
-    # P.L. 119-21: 70201 tips, 70202 overtime, 70103 senior, 70120 SALT, 70114 wagering
+    # P.L. 119-21: 70201 tips, 70202 overtime, 70103 senior, 70120 SALT, 70424 to 70426 charity,
+    # 70114 wagering, 70104 child tax credit
     ("tips_max", 2026, None, 25_000), ("overtime_max", 2026, "S", 12_500), ("overtime_max", 2026, "MFJ", 25_000),
     ("tips_ot_phaseout_start", 2026, "S", 150_000), ("tips_ot_phaseout_start", 2026, "MFJ", 300_000),
     ("tips_ot_phaseout_per_1000", 2026, None, 100),
@@ -34,6 +35,9 @@ CASES = [
     ("salt_cap", 2025, "S", 40_000), ("salt_cap", 2026, "S", 40_400),
     ("salt_phase_start", 2025, "S", 500_000), ("salt_phase_start", 2026, "S", 505_000),
     ("salt_phase_rate", 2026, None, 0.30), ("salt_floor", 2026, "S", 10_000),
+    # Married filing separately: half, per IRC 164(b)(6)(B) and the 2025 Schedule A instructions
+    ("salt_cap", 2026, "MFS", 20_200), ("salt_phase_start", 2026, "MFS", 252_500),
+    ("salt_floor", 2026, "MFS", 5_000),
     ("nonitemizer_charity", 2026, "S", 1_000), ("nonitemizer_charity", 2026, "MFJ", 2_000),
     ("charity_floor_pct", 2026, None, 0.005), ("corp_charity_floor", 2026, None, 0.01),
     ("gambling_loss_pct", 2026, None, 0.9), ("gambling_loss_pct", 2025, None, 1.0),
@@ -45,7 +49,7 @@ CASES = [
     ("niit_rate", 2026, None, 0.038),
     ("addl_medicare_threshold", 2026, "S", 200_000), ("addl_medicare_threshold", 2026, "MFJ", 250_000),
     ("addl_medicare_threshold", 2026, "MFS", 125_000), ("addl_medicare_rate", 2026, None, 0.009),
-    # Rev. Proc. 2024-40 (2025) and 2025-32 sec. 3.14 / OBBBA 70106 (2026)
+    # Rev. Proc. 2024-40 (2025) and 2025-32 sec. 2.14 and sec. 4.42 / OBBBA 70106 (2026)
     ("estate_exclusion", 2025, None, 13_990_000), ("estate_exclusion", 2026, None, 15_000_000),
     ("gift_annual_exclusion", 2025, None, 19_000), ("gift_annual_exclusion", 2026, None, 19_000),
 ]
