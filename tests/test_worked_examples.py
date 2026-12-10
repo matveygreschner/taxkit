@@ -426,3 +426,17 @@ class TestCodexRegressionsIndividual:
     def test_negative_agi_itemized(self):
         assert itm.medical_deduction(0, -10_000) == 0
         assert itm.charitable_deduction(-10_000).carryforward == 0
+
+
+class TestQBIMinimumDeductionLimits:
+    def test_min_deduction_cannot_exceed_taxable_income(self):
+        from taxkit.form1040 import Return1040, compute_return
+        r = compute_return(Return1040(year=2026, status="S", schedule_c_profit=1_500))
+        assert r.taxable_income == 0
+        assert r.qbi_deduction == 0
+
+    def test_simplified_qbi_min_limited_by_taxable_income(self):
+        assert ind.qbi_deduction(5_000, 150, 0, "S", 2026).deduction == 150
+
+    def test_full_qbi_min_limited_by_taxable_income(self):
+        assert ind.qbi_deduction_full(5_000, 0, 0, 150, 0, "S", year=2026).deduction == 150

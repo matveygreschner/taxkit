@@ -205,7 +205,7 @@ def qbi_deduction(
     ded = max(0.0, min(rate * qbi, rate * max(0.0, taxable_income_before_qbi - net_capital_gain)))
     min_ded = param("qbi_min_deduction", year)
     if min_ded and active and qbi >= param("qbi_min_qbi", year):
-        ded = max(ded, min_ded)
+        ded = max(ded, min(min_ded, max(0.0, taxable_income_before_qbi)))
     above = taxable_income_before_qbi > param("qbi_threshold", year, status)
     note = ("Above the QBI threshold: the W-2 wage / UBIA / SSTB limits may reduce this - pass "
             "qbi_w2_wages / qbi_ubia / qbi_sstb for the full computation." if above else "")
@@ -255,7 +255,7 @@ def qbi_deduction_full(qbi: float, w2_wages: float, ubia: float, taxable_income_
     if min_ded and active_participant and q >= param("qbi_min_qbi", year):
         if ded < min_ded:
             note = "2026+ minimum deduction applied."
-        ded = max(ded, min_ded)
+        ded = max(ded, min(min_ded, ti))
     if qbi < 0:
         ded, note = 0.0, "Negative QBI carries forward and reduces next year's QBI."
     return QBIDetail(qbi, round(tentative, 2), round(wage_limit, 2), phase, app, round(income_limit, 2),
