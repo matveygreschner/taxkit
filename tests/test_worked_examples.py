@@ -426,3 +426,45 @@ class TestCodexRegressionsIndividual:
     def test_negative_agi_itemized(self):
         assert itm.medical_deduction(0, -10_000) == 0
         assert itm.charitable_deduction(-10_000).carryforward == 0
+
+
+class TestQBIMinimumDeductionLimits:
+    def test_min_deduction_cannot_exceed_taxable_income(self):
+        from taxkit.form1040 import Return1040, compute_return
+        r = compute_return(Return1040(year=2026, status="S", schedule_c_profit=1_500))
+        assert r.taxable_income == 0
+        assert r.qbi_deduction == 0
+
+    def test_simplified_qbi_min_limited_by_taxable_income(self):
+        assert ind.qbi_deduction(5_000, 150, 0, "S", 2026).deduction == 150
+
+    def test_full_qbi_min_limited_by_taxable_income(self):
+        assert ind.qbi_deduction_full(5_000, 0, 0, 150, 0, "S", year=2026).deduction == 150
+
+
+class TestQSSUsesNonJointAmounts:
+    """Only a joint return gets the joint figures; a surviving spouse is treated like single."""
+
+    @pytest.mark.parametrize("year", [2025, 2026])
+    def test_senior_phaseout_like_single(self, year):
+        assert ind.senior_deduction(1, 100_000, "QSS", year) == ind.senior_deduction(1, 100_000, "S", year) == 4_500
+
+    @pytest.mark.parametrize("year", [2025, 2026])
+    def test_overtime_cap_like_single(self, year):
+        assert ind.overtime_deduction(40_000, 50_000, "QSS", year) == 12_500
+
+    @pytest.mark.parametrize("year", [2025, 2026])
+    def test_tips_phaseout_like_single(self, year):
+        assert ind.tips_deduction(10_000, 200_000, "QSS", year) == ind.tips_deduction(10_000, 200_000, "S", year)
+
+    @pytest.mark.parametrize("year", [2025, 2026])
+    def test_param_values(self, year):
+        from taxkit.params import param
+        assert param("car_interest_phaseout_start", year, "QSS") == 100_000
+        assert param("qbi_phase_range", year, "QSS") == param("qbi_phase_range", year, "S")
+        assert param("qbi_threshold", year, "QSS") == param("qbi_threshold", year, "S")
+        assert param("ebl_threshold", year, "QSS") == param("ebl_threshold", year, "S")
+
+    def test_nonitemizer_charity_2026(self):
+        from taxkit.params import param
+        assert param("nonitemizer_charity", 2026, "QSS") == 1_000
