@@ -75,8 +75,21 @@ def build_1040(wb, reg):
     c.calc("top37", "(helper) start of 37% bracket",
            "SUMIFS(Brackets!$D$%d:$D$%d,Brackets!$A$%d:$A$%d,{YEAR},Brackets!$B$%d:$B$%d,{status},"
            "Brackets!$C$%d:$C$%d,7)" % ((reg.ord_rows[0], reg.ord_rows[1]) * 4), "money0")
+    c.inp("other_qbi", "Other QBI (K-1s)", 0)
+    c.calc("qbi_amt", "Qualified business income (net; losses offset)",
+           "IF({schc}>0,{schc}-{half_se}-{se_health}-{se_ret},{schc})+{other_qbi}")
+
+    def qbi_on(ti_cell: str) -> str:
+        return ("IF({qbi_amt}<=0,0,ROUND(MAX(MAX(0,MIN({P:qbi_rate}*{qbi_amt},{P:qbi_rate}*MAX(0," + ti_cell +
+                "-{qdiv}-MAX(0,{ltcg})))),IF({qbi_amt}>={P:qbi_min_qbi},{P:qbi_min_deduction},0)),2))")
+
+    c.calc("ti_bq_item", "(helper) taxable income before QBI if itemizing, before the 2/37 limit",
+           "MAX(0,{agi}-{item_raw}-{sch1a_base})")
+    c.calc("qbi_item", "(helper) QBI deduction if itemizing", qbi_on("{ti_bq_item}"),
+           note="IRC 199A(e)(1): figured without the Sec. 68 reduction.")
     c.calc("sec68", "Sec. 68 reduction (2/37, 2026+)", "ROUND({P:itemized_limit_2_37}*2/37*MIN(MAX(0,{item_raw}),"
-                                                     "MAX(0,{agi}-{sch1a_base}-{top37})),2)")
+                                                     "MAX(0,{agi}-{sch1a_base}-{qbi_item}-{top37})),2)",
+           note="Test: taxable income after the QBI deduction, plus itemized deductions, over the 37% bracket start.")
     c.calc("item", "Itemized deductions allowed", "{item_raw}-{sec68}")
     c.calc("use_item", "Itemize? (1 = yes)", "IF({item}>{std},1,0)", "int")
     c.calc("ded", "Deduction used", "IF({use_item}=1,{item},{std})")
@@ -84,12 +97,8 @@ def build_1040(wb, reg):
            "IF({use_item}=1,0,MIN({Sch_A.cash_pub},{PS:nonitemizer_charity:status}))")
     c.calc("sch1a", "Schedule 1-A + other below-the-line", "{sch1a_base}+{nonitem}")
     c.calc("ti_bq", "Taxable income before QBI", "MAX(0,{agi}-{ded}-{sch1a})")
-    c.inp("other_qbi", "Other QBI (K-1s)", 0)
-    c.calc("qbi_amt", "Qualified business income (net; losses offset)",
-           "IF({schc}>0,{schc}-{half_se}-{se_health}-{se_ret},{schc})+{other_qbi}")
     c.calc("qbi", "QBI deduction (at/below threshold; 2026+ $400 minimum)",
-           "IF({qbi_amt}<=0,0,ROUND(MAX(MAX(0,MIN({P:qbi_rate}*{qbi_amt},{P:qbi_rate}*MAX(0,{ti_bq}-{qdiv}"
-           "-MAX(0,{ltcg})))),IF({qbi_amt}>={P:qbi_min_qbi},{P:qbi_min_deduction},0)),2))",
+           "IF({use_item}=1,{qbi_item}," + qbi_on("{ti_bq}") + ")",
            note="Above the threshold, W-2 wage / UBIA / SSTB limits apply - use the engine's qbi_deduction_full.")
     c.calc("ti", "TAXABLE INCOME", "MAX(0,{ti_bq}-{qbi})", total=True)
     c.section("TAX")
@@ -112,7 +121,9 @@ def build_1040(wb, reg):
     c.calc("ctc_tent", "CTC + ODC before phase-out", "{kids}*{P:ctc_per_child}+{others}*{P:odc_per_dependent}")
     c.calc("ctc_allow", "After phase-out ($50 per $1,000)", _phase("{ctc_tent}", "{agi}",
                                                                    "{PS:ctc_phaseout_start:status}", "50"))
-    c.calc("ctc_nonref", "Nonrefundable portion used", "MIN({ctc_allow},MAX(0,{tax}))")
+    c.inp("other_cr", "Other nonrefundable credits", 0,
+          note="Taken before the child tax credit (Schedule 8812 Credit Limit Worksheet A).")
+    c.calc("ctc_nonref", "Nonrefundable portion used", "MIN({ctc_allow},MAX(0,{tax}-{other_cr}))")
     c.inp("eitc", "EITC claimed (not computed)", 0)
     c.calc("payroll_paid", "(helper) employee SS + Medicare + Addl Medicare + 1/2 SE tax",
            "{P:ss_rate}*MIN({wages},{P:ss_wage_base})+{P:medicare_rate}*{wages}+MAX(0,{wages}"
@@ -120,7 +131,6 @@ def build_1040(wb, reg):
     c.calc("actc", "Refundable ACTC (3+ children: Sch. 8812 Part II-B alternative)",
            "MAX(0,MIN({ctc_allow}-{ctc_nonref},{kids}*{P:ctc_refundable},MAX(MAX(0,0.15*({wages}+{schc}-{half_se}-2500)),"
            "IF({kids}>=3,MAX(0,{payroll_paid}-{eitc}),0))))")
-    c.inp("other_cr", "Other nonrefundable credits", 0)
     c.calc("nonref", "Total nonrefundable credits", "MIN({tax},{ctc_nonref}+{other_cr})")
     c.calc("total_tax", "TOTAL TAX", "{before}-{nonref}", total=True)
     c.inp("withheld", "Federal withholding", 18_000)
@@ -241,8 +251,9 @@ def build_std_credits(wb, reg):
     c.calc("k_rest", "(helper) child TI - NUI", "{k_ti}-{k_nui}")
     c.calc("k_parent_tax", "Tax on NUI at parents' rate", "ROUND({TAX:k_p_plus:p_status},2)-ROUND({TAX:p_ti:p_status},2)")
     c.calc("k_child_tax", "Tax on the rest at child's rate", "ROUND({TAX:k_rest:s_single},2)")
-    c.calc("k_total", "CHILD'S TOTAL TAX", "{k_parent_tax}+{k_child_tax}", total=True)
-    c.calc("k_alone", "Tax if kiddie tax did not apply", "ROUND({TAX:k_ti:s_single},2)")
+    c.calc("k_alone", "Tax on all of the child's income at the child's own rates", "ROUND({TAX:k_ti:s_single},2)")
+    c.calc("k_total", "CHILD'S TOTAL TAX (larger of the two, Form 8615 line 18)",
+           "MAX({k_parent_tax}+{k_child_tax},{k_alone})", total=True)
     c.section("CHILD TAX CREDIT / CREDIT FOR OTHER DEPENDENTS")
     c.inp("c_status", "Filing status", "MFJ", "text", choices="status")
     c.inp("c_kids", "Qualifying children under 17", 2, "int")
@@ -362,17 +373,26 @@ def build_entities(wb, reg):
     c.inp("basis_ok", "Owner has enough basis for distributions?", "Yes", "text", choices="yesno")
     c.gap()
     c.header_row(["Owner reports", "Sole prop / SMLLC", "Partnership", "S corp", "C corp", "Why"], 2)
+    # With no basis a flow-through loss is suspended, the year's income raises basis first and any
+    # distribution beyond that is gain (IRC 704(d), 731(a)(1), 1366(d), 1368(b)(2)).
+    share = "{ni}*{pct}"
+    biz = "IF({basis_ok}=" + YES + "," + share + ",MAX(0," + share + "))"
+    free = "IF({basis_ok}=" + YES + ",{dist},MIN({dist},MAX(0," + share + ")))"
+    gain = "IF({basis_ok}=" + YES + ",0,MAX(0,{dist}-MAX(0," + share + ")))"
+    susp = "IF({basis_ok}=" + YES + ",0,MAX(0,-" + share + "))"
     rows = [
         ("w2", "W-2 wages", "0", "0", "{pay}", "{pay}", "Only corporations can pay owners wages."),
         ("gpay", "Guaranteed payments", "0", "{pay}", "0", "0", "Partners get guaranteed payments (SE income)."),
-        ("biz", "Business income/(loss) on 1040", "{ni}+{pay}", "{ni}*{pct}", "{ni}*{pct}", "0",
+        ("biz", "Business income/(loss) on 1040", "{ni}+{pay}", biz, biz, "0",
          "Sole prop adds back owner pay; C corp loss stays inside."),
         ("divs", "Dividend income", "0", "0", "0", "{dist}", "C corp distributions from E&P."),
-        ("free", "Tax-free distribution", "0", "IF({basis_ok}=" + YES + ",{dist},0)",
-         "IF({basis_ok}=" + YES + ",{dist},0)", "0", "Return of basis; excess is capital gain."),
+        ("free", "Tax-free distribution", "0", free, free, "0", "Return of basis; excess is capital gain."),
+        ("gain", "Taxable distribution (gain)", "0", gain, gain, "0", "Distribution beyond basis."),
+        ("susp", "Suspended loss (no basis)", "0", susp, susp, "0", "Carried forward until basis is restored."),
         ("fica", "Subject to FICA", "0", "0", "{pay}", "{pay}", "Wages only."),
-        ("set", "Subject to SE tax", "MAX(0,{ni}+{pay})", "IF({gp}=" + YES + ",{pay}+{ni}*{pct},{pay})", "0", "0",
-         "LPs: guaranteed payments only."),
+        ("set", "Subject to SE tax", "MAX(0,{ni}+{pay})",
+         "IF({gp}=" + YES + ",MAX(0,{pay}+" + biz + "),{pay})", "0", "0",
+         "LPs: guaranteed payments only. Never below zero."),
     ]
     for key, label, a, b, s, cc, why in rows:
         r = c.row
@@ -410,11 +430,12 @@ def build_entities(wb, reg):
     c.section("DOUBLE TAXATION", "BCDEFG")
     c.inp("dt_inc", "Pre-tax corporate income", 100_000)
     c.inp("dt_rate", "Shareholder rate on dividends", 0.238, "pct", note="20% + 3.8% NIIT, or 15% / 0%")
-    c.calc("dt_corp", "Corporate tax", "{dt_inc}*{P:corp_rate}")
-    c.calc("dt_div", "Dividend paid out", "{dt_inc}-{dt_corp}")
+    c.calc("dt_corp", "Corporate tax", "MAX(0,{dt_inc})*{P:corp_rate}",
+           note="A loss is an NOL carryforward: no tax, no refund and no dividend.")
+    c.calc("dt_div", "Dividend paid out", "MAX(0,{dt_inc})-{dt_corp}")
     c.calc("dt_sh", "Shareholder tax", "{dt_div}*{dt_rate}")
     c.calc("dt_total", "Combined tax", "{dt_corp}+{dt_sh}", total=True)
-    c.calc("dt_eff", "Combined effective rate", "IF({dt_inc}<>0,{dt_total}/{dt_inc},0)", "pct", total=True)
+    c.calc("dt_eff", "Combined effective rate", "IF({dt_inc}>0,{dt_total}/{dt_inc},0)", "pct", total=True)
     return c
 
 
@@ -709,12 +730,14 @@ def build_retirement(wb, reg):
     c.inp("age", "Age", 35, "int")
     c.inp("magi", "Modified AGI", 90_740)
     c.inp("covered", "Covered by a workplace plan?", "Yes", "text", choices="yesno")
-    c.inp("sp_cov", "Spouse covered (MFJ only)?", "No", "text", choices="yesno")
+    c.inp("sp_cov", "Spouse covered (MFJ, or MFS living together)?", "No", "text", choices="yesno",
+          note="MFS who lived apart all year: use status S (not treated as married here).")
     c.calc("full", "Contribution limit", "{P:ira_limit}+IF({age}>=50,{P:ira_catchup},0)")
     c.calc("limit", "Limit (capped at compensation)", "MIN({full},MAX(0,{comp}))")
     c.calc("c_ok", "Allowed contribution", "MIN({contrib},{limit})")
-    c.calc("mode", "(helper) 1 covered, 2 spouse-only, 0 none",
-           "IF({covered}=" + YES + ",1,IF(AND({sp_cov}=" + YES + ",{status}=\"MFJ\"),2,0))", "int")
+    c.calc("mode", "(helper) 1 covered (or MFS with a covered spouse), 2 spouse-only MFJ, 0 none",
+           "IF(OR({covered}=" + YES + ",AND({sp_cov}=" + YES + ",{status}=\"MFS\")),1,"
+           "IF(AND({sp_cov}=" + YES + ",{status}=\"MFJ\"),2,0))", "int")
     c.calc("pstart", "Phase-out start", "IF({mode}=1,{PS:ira_phase_start_covered:status},{P:ira_phase_start_spouse})")
     c.calc("prange", "Phase-out range", "IF({mode}=1,{PS:ira_phase_range_covered:status},10000)")
     c.calc("pallowed", "Deduction limit after phase-out ($10 round-up, $200 min)",

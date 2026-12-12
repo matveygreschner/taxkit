@@ -123,6 +123,10 @@ Syndicates and tax shelters don't qualify.
 *Planning:* tune W-2 wages (this interacts with reasonable comp), aggregate related businesses (Reg. 1.199A-4), keep
 income under the threshold with retirement contributions, and use the wider 2026 range for SSTB owners.
 
+*How the scan figures QBI:* a sole proprietor's or partner's QBI is net of the deductible half of SE tax
+(Reg. 1.199A-3(b)(1)(vi)), a partnership guaranteed payment is left out (IRC 199A(c)(4)(B)), and an S corporation's
+QBI is net of the owner's salary and the employer payroll tax on it. These are the figures `compare_entities` uses.
+
 **S corp reasonable compensation.** Shareholder-employees must receive reasonable wages before non-wage
 distributions, or the IRS can recharacterize distributions as wages.
 - Authority: Rev. Rul. 74-44; *Joly* (T.C. Memo 1998-361); *Veterinary Surgical Consultants*, 117 T.C. 141;
@@ -159,6 +163,9 @@ applies.
 | Annual additions | $70,000 | $72,000 |
 | Catch-up, 50+ | $7,500 | $8,000 |
 | Catch-up, 60-63 | $11,250 | $11,250 |
+
+For a sole proprietor or partner the scan sizes the owner's contribution on earned income: net profit less the
+deductible half of SE tax (IRC 401(c)(2)), with a 20% employer rate.
 
 Credits for employers with 100 or fewer employees:
 - **Sec. 45E startup:** 100% of eligible costs (50% for 51-100 employees), capped at the greater of $500 or the

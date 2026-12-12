@@ -236,8 +236,8 @@ PARAMS: Dict[str, dict] = {
                           2025: 0.25, 2026: 0.25},
     # --- Losses -----------------------------------------------------
     "ebl_threshold": {"desc": "Excess business loss threshold", "source": "IRC 461(l); OBBBA sec. 70601",
-                      2025: _by_status(313_000, 626_000, 313_000, 313_000),
-                      2026: _by_status(256_000, 512_000, 256_000, 256_000)},
+                      2025: _by_status(313_000, 626_000, 313_000, 313_000, 313_000),
+                      2026: _by_status(256_000, 512_000, 256_000, 256_000, 256_000)},
     "nol_pct_limit": {"desc": "NOL deduction limit (% of taxable income before NOL)",
                       "source": "IRC 172(a)(2)", 2025: 0.80, 2026: 0.80},
     # --- Business / depreciation --------------------------------
