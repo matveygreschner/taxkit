@@ -86,9 +86,9 @@ Args: `earned_income`=**required**, `unearned_income`=**required**, `parent_taxa
 
 ### `taxable_social_security`
 
-IRC 86 two-tier inclusion. MFS living with spouse: base amounts are 0.
+IRC 86 two-tier inclusion. MFS who lived with the spouse at any time in the year: base amounts are 0. MFS who lived apart all year (``lived_apart_all_year=True``) uses the single amounts (IRC 86(c)(1)(C)(ii)).
 
-Args: `benefits`=**required**, `magi_without_ss`=**required**, `tax_exempt_interest`=**required**, `status`=**required**
+Args: `benefits`=**required**, `magi_without_ss`=**required**, `tax_exempt_interest`=**required**, `status`=**required**, `lived_apart_all_year`=False
 
 ### `qbi_deduction`
 
@@ -100,9 +100,9 @@ Args: `qbi`=**required**, `taxable_income_before_qbi`=**required**, `net_capital
 
 ### `itemized_deductions`
 
+Schedule A total. ``mortgage_grandfathered=True`` applies the $1,000,000 ($500,000 MFS) limit for acquisition debt incurred on or before December 15, 2017 instead of $750,000 / $375,000.
 
-
-Args: `agi`=**required**, `status`=**required**, `year`=2026, `medical_expenses`=0.0, `state_local_taxes`=0.0, `mortgage_interest`=0.0, `mortgage_avg_balance`=0.0, `investment_interest`=0.0, `net_investment_income`=0.0, `charity_cash_public`=0.0, `charity_property_public`=0.0, `charity_cash_private`=0.0, `charity_property_private`=0.0, `casualty_loss_allowed`=0.0, `gambling_losses`=0.0, `gambling_winnings`=0.0, `other`=0.0, `magi`=None
+Args: `agi`=**required**, `status`=**required**, `year`=2026, `medical_expenses`=0.0, `state_local_taxes`=0.0, `mortgage_interest`=0.0, `mortgage_avg_balance`=0.0, `investment_interest`=0.0, `net_investment_income`=0.0, `charity_cash_public`=0.0, `charity_property_public`=0.0, `charity_cash_private`=0.0, `charity_property_private`=0.0, `casualty_loss_allowed`=0.0, `gambling_losses`=0.0, `gambling_winnings`=0.0, `other`=0.0, `magi`=None, `mortgage_grandfathered`=False
 
 ### `salt_cap`
 
@@ -214,9 +214,9 @@ Args: `entity`=**required**, `book_net_income`=**required**, `owner_salary_deduc
 
 ### `basis_rollforward`
 
-Partner / S corp outside basis year by year (lists of equal length).
+Partner / S corp outside basis year by year (lists of equal length). ``whole_dollars`` rounds each year's share of income or loss to a whole dollar (half up) before it enters basis, for workpapers kept without cents.
 
-Args: `contributions`=**required**, `net_income`=**required**, `distributions`=**required**, `ownership_pct`=1.0, `beginning_basis`=0.0
+Args: `contributions`=**required**, `net_income`=**required**, `distributions`=**required**, `ownership_pct`=1.0, `beginning_basis`=0.0, `whole_dollars`=False
 
 ### `c_corp_tax`
 
@@ -226,9 +226,9 @@ Args: `gross_income`=**required**, `deductions`=**required**, `dividends_receive
 
 ### `double_tax_burden`
 
-Combined corporate + shareholder tax if all after-tax profit is distributed.
+Combined corporate + shareholder tax. By default all after-tax profit is distributed; pass ``dividend_paid`` for a smaller dividend. A corporate loss gives zeros: it is an NOL carryforward, so there is no tax, no refund and nothing to distribute.
 
-Args: `pretax_corp_income`=**required**, `shareholder_dividend_rate`=**required**, `year`=2026
+Args: `pretax_corp_income`=**required**, `shareholder_dividend_rate`=**required**, `year`=2026, `dividend_paid`=None
 
 ## Depreciation & amortization
 
@@ -238,17 +238,23 @@ Percentages (e.g. 20.0 means 20%) for each recovery year.
 
 Args: `recovery_class`=**required**, `convention`="HY"
 
+### `ads_table`
+
+ADS percentages by recovery year: straight line ('SL') or 150% declining balance switching to straight line ('150DB') over the ADS life, with the half-year or mid-quarter first-year convention.
+
+Args: `ads_life`=**required**, `convention`="HY", `method`="SL"
+
 ### `personal_property_schedule`
 
-Full schedule: cost x business-use -> Sec. 179 -> bonus on remainder -> MACRS on the rest. If disposed, the disposal year gets half (HY) or the mid-quarter fraction.
+Full schedule: cost x business-use -> Sec. 179 -> bonus on remainder -> MACRS on the rest. If disposed, the disposal year gets half (HY) or the mid-quarter fraction. ``ads_method``: None (regular MACRS), 'SL' (ADS straight line) or '150DB' (ADS 150% declining balance); ``ads_life`` is the ADS recovery period (defaults to ``recovery_class``). ``bonus_pct`` and ``business_use_pct`` are fractions (0-1) and ``sec179`` cannot exceed the business-use basis; anything else raises ``ValueError``.
 
-Args: `cost`=**required**, `recovery_class`=**required**, `convention`="HY", `sec179`=0.0, `bonus_pct`=0.0, `business_use_pct`=1.0, `disposed_in_year`=None, `disposal_quarter`=None
+Args: `cost`=**required**, `recovery_class`=**required**, `convention`="HY", `sec179`=0.0, `bonus_pct`=0.0, `business_use_pct`=1.0, `disposed_in_year`=None, `disposal_quarter`=None, `ads_method`=None, `ads_life`=None
 
 ### `real_property_depreciation`
 
-Straight-line, mid-month convention: 27.5 years (330 months) residential, 39 years (468 months) nonresidential. Land is never depreciated.
+Straight-line, mid-month convention: 27.5 years (330 months) residential, 39 years (468 months) nonresidential. Land is never depreciated. ``ads_life``: ADS recovery period in years (30 for residential rental placed in service after 2017, 40 for nonresidential or older residential, 20 for qualified improvement property); it replaces the 27.5 / 39 years with the same mid-month straight line.
 
-Args: `cost_of_building`=**required**, `month_placed`=**required**, `residential`=True, `years`=3, `month_disposed`=None, `disposal_year`=None
+Args: `cost_of_building`=**required**, `month_placed`=**required**, `residential`=True, `years`=3, `month_disposed`=None, `disposal_year`=None, `ads_life`=None
 
 ### `sec179_allowed`
 
@@ -324,6 +330,12 @@ Only qualified tuition/fees/books are excluded; room and board is taxable.
 
 Args: `total_received`=**required**, `tuition_fees_books`=**required**
 
+### `property_damages_taxable`
+
+Property damages are a return of capital up to basis.
+
+Args: `award`=**required**, `basis`=**required**
+
 ### `oid_accrual`
 
 Annual compounding interest that must be reported each year even though it is paid at maturity.
@@ -372,7 +384,7 @@ Args: `rental_days`=**required**, `personal_days`=**required**, `gross_rent`=**r
 
 ### `traditional_ira_deduction`
 
-Deductible traditional IRA contribution. Phase-out applies if the taxpayer is covered, or (MFJ) only the spouse is covered. A partially phased-out deduction is rounded up to $10 with a $200 minimum.
+Deductible traditional IRA contribution. Phase-out applies if the taxpayer is covered, or only the spouse is covered and the return is MFJ (the higher spousal range) or MFS ($0 to $10,000). An MFS filer who lived apart from the spouse all year is not treated as married for this limit (IRC 219(g)(4)): pass ``status="S"``. A partially phased-out deduction is rounded up to $10 with a $200 minimum.
 
 Args: `contribution`=**required**, `magi`=**required**, `status`=**required**, `covered_by_plan`=**required**, `spouse_covered`=False, `compensation`=1000000000000.0, `age`=30, `year`=2026
 

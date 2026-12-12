@@ -115,7 +115,27 @@ def compute_return(r: Return1040) -> Result1040:
     sch1a_base = (ind.senior_deduction(r.num_seniors, agi, s, y) + ind.tips_deduction(r.qualified_tips, agi, s, y)
                   + ind.overtime_deduction(r.qualified_overtime, agi, s, y)
                   + ind.car_loan_interest_deduction(r.car_loan_interest, agi, s, y))
-    sec68 = section_68_reduction(item.total, agi - sch1a_base, s, y)
+    # QBI stays signed: a Schedule C loss offsets other QBI (net loss carries forward).
+    qbi_amt = r.schedule_c_profit - se.deduction_half - r.se_health_insurance - r.se_retirement + r.other_qbi
+    if r.schedule_c_profit <= 0:
+        qbi_amt = r.schedule_c_profit + r.other_qbi
+    pref = r.qualified_dividends + max(0.0, r.net_ltcg_for_rates)
+
+    def qbi_for(ti_pre: float) -> tuple:
+        """(QBI deduction, note) for a given taxable income before the QBI deduction."""
+        if r.qbi_override is not None:
+            return min(r.qbi_override, ti_pre), ""
+        if r.qbi_w2_wages is not None:
+            return ind.qbi_deduction_full(qbi_amt, r.qbi_w2_wages, r.qbi_ubia, ti_pre, pref, s, r.qbi_sstb, y,
+                                          r.qbi_active).deduction, ""
+        q = ind.qbi_deduction(qbi_amt, ti_pre, pref, s, y, r.qbi_active)
+        return q.deduction, (q.note if qbi_amt > 0 else "")
+
+    # IRC 199A(e)(1): the QBI deduction is figured on taxable income without the Sec. 68 reduction.
+    # IRC 68(a)(2): the 2/37 test then uses taxable income after that QBI deduction, plus the itemized
+    # deductions. Nothing is circular, so there is no need to iterate.
+    qbi_item, note_item = qbi_for(max(0.0, agi - item.total - sch1a_base))
+    sec68 = section_68_reduction(item.total, agi - sch1a_base - qbi_item, s, y)
     item_allowed = item.total - sec68
     use_item = item_allowed > std
     ded = item_allowed if use_item else std
@@ -125,21 +145,9 @@ def compute_return(r: Return1040) -> Result1040:
     elif sec68:
         warnings.append(f"Sec. 68 (2/37) reduced itemized deductions by {sec68:,.2f}.")
     ti_before_qbi = max(0.0, agi - ded - sch1a)
-    # QBI stays signed: a Schedule C loss offsets other QBI (net loss carries forward).
-    qbi_amt = r.schedule_c_profit - se.deduction_half - r.se_health_insurance - r.se_retirement + r.other_qbi
-    if r.schedule_c_profit <= 0:
-        qbi_amt = r.schedule_c_profit + r.other_qbi
-    pref = r.qualified_dividends + max(0.0, r.net_ltcg_for_rates)
-    if r.qbi_override is not None:
-        qbi = min(r.qbi_override, ti_before_qbi)
-    elif r.qbi_w2_wages is not None:
-        qbi = ind.qbi_deduction_full(qbi_amt, r.qbi_w2_wages, r.qbi_ubia, ti_before_qbi, pref, s, r.qbi_sstb, y,
-                                     r.qbi_active).deduction
-    else:
-        q = ind.qbi_deduction(qbi_amt, ti_before_qbi, pref, s, y, r.qbi_active)
-        qbi = q.deduction
-        if q.note and qbi_amt > 0:
-            warnings.append(q.note)
+    qbi, qbi_note = (qbi_item, note_item) if use_item else qbi_for(ti_before_qbi)
+    if qbi_note:
+        warnings.append(qbi_note)
     ti = max(0.0, ti_before_qbi - qbi)
     tax = income_tax(ti, s, y, r.qualified_dividends, r.net_ltcg_for_rates, method=r.method)
     addl_med = se.additional_medicare + max(0.0, r.wages - param("addl_medicare_threshold", y, s)) * param(
@@ -150,7 +158,11 @@ def compute_return(r: Return1040) -> Result1040:
     payroll_paid = (param("ss_rate", y) * min(r.wages, base) + param("medicare_rate", y) * r.wages
                     + max(0.0, r.wages - param("addl_medicare_threshold", y, s)) * param("addl_medicare_rate", y)
                     + se.deduction_half)
-    ctc = ind.child_tax_credit(r.qualifying_children, r.other_dependents, agi, s, tax.tax,
+    # Schedule 8812 Credit Limit Worksheet A: the child tax credit is limited to the tax left after the
+    # other nonrefundable credits, so those are taken first and any child credit they crowd out can
+    # become refundable ACTC.
+    ctc = ind.child_tax_credit(r.qualifying_children, r.other_dependents, agi, s,
+                               max(0.0, tax.tax - r.other_credits),
                                r.wages + r.schedule_c_profit - se.deduction_half, y,
                                payroll_taxes_paid=payroll_paid, eitc=r.eitc)
     nonref = min(tax.tax, ctc.nonrefundable_used + r.other_credits)

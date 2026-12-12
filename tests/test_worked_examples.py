@@ -371,6 +371,188 @@ class TestItemized:
         assert itm.medical_deduction(10_000, 100_000) == 2_500
 
 
+class TestFormAndStatuteRegressions:
+    """Cases checked line by line against the IRS forms, worksheets and the Code."""
+
+    def test_other_credits_come_before_the_child_credit(self):
+        from taxkit.form1040 import Return1040, compute_return
+        # Single, $50,000 wages, two children, $1,500 of other nonrefundable credits. Tax is 3,820.
+        # Schedule 8812 Credit Limit Worksheet A: 3,820 - 1,500 = 2,320 of the 4,400 child credit is
+        # nonrefundable, so the other 2,080 is refundable ACTC (not just the 580 left over tax alone).
+        r = compute_return(Return1040(year=Y, status="S", wages=50_000, qualifying_children=2, other_credits=1_500))
+        assert r.income_tax == 3_820
+        assert (r.nonrefundable_credits, r.refundable_credits) == (3_820, 2_080)
+        assert r.balance_due == -2_080
+        # No other credits: the child credit absorbs the whole tax and 580 is refundable, as before.
+        r = compute_return(Return1040(year=Y, status="S", wages=50_000, qualifying_children=2))
+        assert (r.nonrefundable_credits, r.refundable_credits) == (3_820, 580)
+
+    def test_kiddie_tax_is_at_least_the_tax_at_the_childs_own_rates(self):
+        # Form 8615 line 18 is the larger of the two figures. With a parent who has no taxable income:
+        # 730 at the parent's rate + 660 on the rest = 1,390, but all 13,900 at the child's rates is 1,420.
+        assert ind.kiddie_tax(20_000, 10_000, 0, "S", Y).total_child_tax == 1_420
+        assert ind.kiddie_tax(0, 30_000, 0, "S", Y).total_child_tax == 3_190       # not 3,028 + 135 = 3,163
+        k = ind.kiddie_tax(0, 10_000, 200_000, "MFJ", Y)                            # a higher-bracket parent still governs
+        assert k.total_child_tax == k.tax_at_parent_rate + k.tax_on_rest_at_child_rate > k.tax_if_not_subject
+
+    def test_two_thirty_sevenths_limit_is_measured_after_the_qbi_deduction(self):
+        from taxkit.form1040 import Return1040, compute_return
+        # AGI 700,000, itemized 50,000, QBI deduction 40,000; the 37% bracket starts at 640,600.
+        # Taxable income + itemized deductions = 660,000, so only 19,400 is over: 2/37 x 19,400 = 1,048.65.
+        r = compute_return(Return1040(year=Y, status="S", wages=500_000, other_income=200_000, other_qbi=200_000,
+                                      itemized={"mortgage_interest": 50_000, "mortgage_avg_balance": 100_000}))
+        assert r.qbi_deduction == 40_000
+        assert r.deduction_amount == pytest.approx(50_000 - 1_048.65)
+        assert r.taxable_income == pytest.approx(611_048.65)
+
+    def test_qbi_deduction_is_figured_without_the_two_thirty_sevenths_limit(self):
+        from taxkit.form1040 import Return1040, compute_return
+        # IRC 199A(e)(1): QBI is capped at 20% of taxable income figured without Sec. 68, i.e. 20% x 700,000.
+        # The limit then uses 1,000,000 - 140,000 - 640,600 = 219,400: 2/37 x 219,400 = 11,859.46.
+        r = compute_return(Return1040(year=Y, status="S", other_income=1_000_000, other_qbi=1_000_000,
+                                      itemized={"other": 300_000}))
+        assert r.qbi_deduction == 140_000
+        assert r.deduction_amount == pytest.approx(300_000 - 11_859.46)
+        assert r.taxable_income == pytest.approx(571_859.46)
+        # 2025 has no 2/37 limit: nothing changes.
+        r = compute_return(Return1040(year=2025, status="S", other_income=1_000_000, other_qbi=1_000_000,
+                                      itemized={"other": 300_000}))
+        assert (r.deduction_amount, r.qbi_deduction, r.taxable_income) == (300_000, 140_000, 560_000)
+
+    def test_social_security_mfs_living_apart_all_year(self):
+        # MFS who lived with the spouse: base amounts of zero, so 85% of the 20,000 provisional income.
+        assert ind.taxable_social_security(38_000, 1_000, 0, "MFS").taxable_benefits == 17_000
+        # Lived apart all year: the single base amounts apply (IRC 86(c)(1)(C)(ii)).
+        assert ind.taxable_social_security(38_000, 1_000, 0, "MFS", lived_apart_all_year=True).taxable_benefits == 0
+        apart = ind.taxable_social_security(20_000, 20_000, 0, "MFS", lived_apart_all_year=True)
+        assert apart == ind.taxable_social_security(20_000, 20_000, 0, "S") and apart.taxable_benefits == 2_500
+
+    def test_grandfathered_mortgage_limit_reaches_schedule_a(self):
+        from taxkit.form1040 import Return1040, compute_return
+        loan = dict(mortgage_interest=40_000, mortgage_avg_balance=1_000_000)
+        assert itm.itemized_deductions(300_000, "S", Y, **loan).mortgage_interest == 30_000        # 750,000 limit
+        assert itm.itemized_deductions(300_000, "S", Y, mortgage_grandfathered=True, **loan).mortgage_interest == 40_000
+        assert itm.itemized_deductions(300_000, "MFS", Y, mortgage_grandfathered=True, **loan).mortgage_interest == 20_000
+        r = compute_return(Return1040(year=Y, wages=300_000, itemized=dict(loan, mortgage_grandfathered=True)))
+        assert r.itemized.mortgage_interest == 40_000
+
+    def test_ira_deduction_mfs_with_only_the_spouse_covered(self):
+        # Married filing separately and only the spouse has a workplace plan: the $0-$10,000 range applies.
+        assert ret.traditional_ira_deduction(7_500, 5_000, "MFS", False, spouse_covered=True, year=Y) == 3_750
+        assert ret.traditional_ira_deduction(7_500, 10_000, "MFS", False, spouse_covered=True, year=Y) == 0
+        assert ret.traditional_ira_deduction(7_000, 3_000, "MFS", False, spouse_covered=True, year=2025) == 4_900
+        # Neither spouse covered: no phase-out. A separate filer who lived apart all year is entered as
+        # single (IRC 219(g)(4)), so a covered spouse does not matter.
+        assert ret.traditional_ira_deduction(7_500, 5_000, "MFS", False, spouse_covered=False, year=Y) == 7_500
+        assert ret.traditional_ira_deduction(7_500, 5_000, "S", False, spouse_covered=True, year=Y) == 7_500
+
+    def test_roth_limit_reduces_the_compensation_capped_amount(self):
+        # Pub. 590-A Worksheet 2-2: the reduction is applied to the lesser of the limit or compensation.
+        # Single, MAGI 160,000 (7,000 into the 15,000 range), compensation 3,000: 3,000 - 1,400 = 1,600.
+        assert ret.roth_contribution_limit(160_000, "S", 3_000, 30, Y) == 1_600
+
+    def test_qualifying_surviving_spouse_excess_business_loss_threshold(self):
+        # Only a joint return doubles the threshold.
+        r = los.excess_business_loss(0, 600_000, "QSS", 2026)
+        assert (r.threshold, r.allowed, r.disallowed_to_nol) == (256_000, 256_000, 344_000)
+        r = los.excess_business_loss(0, 600_000, "QSS", 2025)
+        assert (r.threshold, r.allowed, r.disallowed_to_nol) == (313_000, 313_000, 287_000)
+        assert los.excess_business_loss(0, 600_000, "MFJ", 2026).threshold == 512_000
+
+    def test_mid_quarter_tables_are_the_printed_ones(self):
+        # Pub. 946 Tables A-2 to A-5 for 10-, 15- and 20-year property, including the IRS's own rounding.
+        assert dep.macrs_table(10, "Q1")[-1] == 0.82 and dep.macrs_table(10, "Q4")[-1] == 5.74
+        assert dep.macrs_table(15, "Q1")[1] == 9.13 and dep.macrs_table(15, "Q3")[-1] == 3.69
+        assert dep.macrs_table(20, "Q1")[:3] == (6.563, 7.000, 6.482) and dep.macrs_table(20, "Q2")[-1] == 1.673
+        for cls in dep.CLASSES:
+            for conv in dep.CONVENTIONS:
+                table = dep.macrs_table(cls, conv)
+                assert (conv, cls) in dep.PUB946 and len(table) == cls + 1
+                assert sum(table) == pytest.approx(100, abs=1e-9)
+        s = dep.personal_property_schedule(60_000, 10, "Q2")
+        assert s.schedule[-1].depreciation == 1_476 and s.schedule[-1].ending_basis == 0
+
+    def test_ads_tables_and_lives(self):
+        # ADS straight line, 12-year life, half-year convention: half a year first and last.
+        table = dep.ads_table(12)
+        assert table[:2] == (4.17, 8.33) and len(table) == 13 and sum(table) == pytest.approx(100)
+        assert dep.ads_table(12, "HY", "150DB")[:2] == (6.25, 11.72)
+        s = dep.personal_property_schedule(12_000, 7, ads_method="SL", ads_life=12)
+        assert [row.depreciation for row in s.schedule[:2]] == [500.40, 999.60] and len(s.schedule) == 13
+        # Residential rental under ADS (30 years) placed in service in January: 642,000 / 30 = 21,400 a year.
+        rows = dep.real_property_depreciation(642_000, 1, ads_life=30)
+        assert rows[0].depreciation == pytest.approx(21_400 * 11.5 / 12, abs=0.01) and rows[1].depreciation == 21_400
+        with pytest.raises(ValueError):
+            dep.ads_table(12, method="DDB")
+
+    @pytest.mark.parametrize("call", [
+        lambda: dep.personal_property_schedule(100, 5, sec179=500),               # Sec. 179 above cost
+        lambda: dep.personal_property_schedule(1_000, 5, bonus_pct=2),             # 200% bonus
+        lambda: dep.personal_property_schedule(1_000, 5, business_use_pct=1.5),
+        lambda: dep.real_property_depreciation(100_000, 13),                       # month 13
+        lambda: dep.real_property_depreciation(100_000, 5, month_disposed=3, disposal_year=1),   # sold before placed
+        lambda: dep.startup_costs(20_000, 13),
+        lambda: dep.sec197_amortization(180_000, 13),
+        lambda: dep.sec179_allowed(-100, 0, 50),
+    ])
+    def test_impossible_depreciation_inputs_are_rejected(self, call):
+        with pytest.raises(ValueError):
+            call()
+
+    def test_sec179_equal_to_the_business_use_basis_is_accepted(self):
+        # 370,000 x 70% is 258,999.99999999997 in floating point; electing the full 259,000 is still valid.
+        s = dep.personal_property_schedule(370_000, 5, sec179=259_000, business_use_pct=0.7)
+        assert s.sec179 == 259_000 and s.macrs_basis == 0 and s.first_year_total == 259_000
+
+    def test_double_tax_on_a_loss_and_with_a_partial_dividend(self):
+        loss = ent.double_tax_burden(-100_000, 0.37, Y)
+        assert set(loss.values()) == {0.0}                                         # an NOL: no tax, no dividend
+        # 150,000 of corporate income is taxed 31,500; a 110,000 dividend at 37% costs the owner 40,700.
+        d = ent.double_tax_burden(150_000, 0.37, Y, dividend_paid=110_000)
+        assert (d["corporate_tax"], d["shareholder_tax"], d["total_tax"]) == (31_500, 40_700, 72_200)
+        assert d["effective_rate"] == pytest.approx(0.4813, abs=1e-4)
+        assert (d["retained_earnings"], d["shareholder_net"]) == (8_500, 69_300)
+        full = ent.double_tax_burden(100_000, 0.238, Y)                            # default: everything paid out
+        assert (full["dividend"], full["retained_earnings"]) == (79_000, 0)
+
+    def test_partnership_se_income_is_never_negative(self):
+        r = ent.owner_reporting("partnership", -300_000, 50_000)
+        assert r.business_income == -300_000 and r.subject_to_se_tax == 0
+
+    def test_owner_with_no_basis(self):
+        # The loss is suspended and the whole distribution is gain.
+        r = ent.owner_reporting("s_corp", -55_000, 100_000, distributions=40_000, has_basis=False)
+        assert (r.business_income, r.suspended_loss) == (0, 55_000)
+        assert (r.tax_free_distribution, r.taxable_distribution) == (0, 40_000)
+        # Income comes first: a 15,000 share covers 15,000 of the distribution and the other 35,000 is gain.
+        r = ent.owner_reporting("partnership", 30_000, 20_000, distributions=50_000, ownership_pct=0.5, has_basis=False)
+        assert (r.business_income, r.suspended_loss) == (15_000, 0)
+        assert (r.tax_free_distribution, r.taxable_distribution) == (15_000, 35_000)
+        assert r.subject_to_se_tax == 35_000
+        # With basis nothing changes.
+        r = ent.owner_reporting("s_corp", -55_000, 100_000, distributions=40_000)
+        assert (r.business_income, r.tax_free_distribution, r.taxable_distribution, r.suspended_loss) == (
+            -55_000, 40_000, 0, 0)
+
+    def test_basis_rollforward_in_whole_dollars(self):
+        args = ([200, 50, 250, 10_000], [500, -1_000, 0, 833], [400, 0, 0, 10_250], 0.30)
+        y4 = ent.basis_rollforward(*args, whole_dollars=True)[3]
+        # 30% x 833 = 249.90 rounds to 250, so the 10,250 distribution is exactly covered.
+        assert (y4.income_share, y4.tax_free_distribution, y4.taxable_distribution_gain) == (250, 10_250, 0)
+        y4 = ent.basis_rollforward(*args)[3]
+        assert y4.taxable_distribution_gain == pytest.approx(0.10)
+
+    def test_new_commands_are_registered(self):
+        from taxkit import api
+        assert api.run("property_damages_taxable", {"award": 50_000, "basis": 2_000})["result"] == 48_000
+        assert api.run("ads_table", {"ads_life": 12})["result"][0] == 4.17
+        rows = api.run("basis_rollforward", {"contributions": [200], "net_income": [833], "distributions": [0],
+                                             "ownership_pct": 0.3, "whole_dollars": True})["result"]
+        assert rows[0]["income_share"] == 250
+        assert "error" in api.run("personal_property_schedule", {"cost": 100, "recovery_class": 5, "sec179": 500})
+        assert {"ads_table", "property_damages_taxable"} <= set(api.COMMANDS)
+
+
 class TestCodexRegressionsIndividual:
     """Individual-engine cases from the independent Codex review (each was a confirmed bug)."""
 

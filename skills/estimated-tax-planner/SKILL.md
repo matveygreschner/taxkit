@@ -80,7 +80,7 @@ Field notes:
   - combining or allocating last year's tax when the couple filed jointly one year and separately the other;
   - short prior years;
   - farmers and fishermen at 66⅔% with one Jan 15 installment;
-  - the §6654(h) January 31 rule.
+  - the §6654(h) January 31 rule, and the March 1 rule for farmers and fishermen (`filed_and_paid_by_mar1`).
 - `underpayment_penalty`: the regular-method ledger, with:
   - the IRC 7503 weekend and holiday shifts (including DC Emancipation Day);
   - §7508A disaster postponements;

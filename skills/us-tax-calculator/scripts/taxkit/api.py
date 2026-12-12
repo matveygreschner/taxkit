@@ -37,12 +37,17 @@ def _form_1040(**kw):
 
     Pass any Return1040 field (year, status, method, wages, taxable_interest,
     ordinary_dividends, qualified_dividends, net_capital_gain, net_ltcg_for_rates, schedule_c_profit,
-    other_income, taxable_social_security, se_health_insurance, se_retirement, ira_deduction,
-    student_loan_interest, educator_expenses, alimony_paid, other_adjustments, age65_or_blind_boxes,
-    num_seniors, qualified_tips, qualified_overtime, car_loan_interest, other_qbi, qualifying_children,
-    other_dependents, other_credits, net_investment_income, withholding, estimated_payments) and
+    se_person_wages, other_income, taxable_social_security, se_health_insurance, se_retirement,
+    ira_deduction, student_loan_interest, educator_expenses, alimony_paid, other_adjustments,
+    age65_or_blind_boxes, num_seniors, qualified_tips, qualified_overtime, car_loan_interest, other_qbi,
+    qbi_override, qbi_w2_wages, qbi_ubia, qbi_sstb, qbi_active, qualifying_children, other_dependents,
+    other_credits, eitc, net_investment_income, withholding, estimated_payments) and
     ``itemized`` = dict of itemized_deductions() arguments (medical_expenses, state_local_taxes,
-    mortgage_interest, mortgage_avg_balance, charity_cash_public, ...)."""
+    mortgage_interest, mortgage_avg_balance, mortgage_grandfathered, charity_cash_public, ...).
+
+    ``other_credits`` (nonrefundable) are taken before the child tax credit, so a child credit they
+    crowd out can come back as refundable ACTC. From 2026 itemized deductions are cut by the 2/37
+    limit, measured on taxable income after the QBI deduction."""
     return compute_return(Return1040(**kw))
 
 
@@ -68,9 +73,13 @@ def _params(year: int = P.DEFAULT_YEAR, status: str | None = None, key: str | No
     return out
 
 
-def _basis_rollforward(contributions, net_income, distributions, ownership_pct=1.0, beginning_basis=0.0):
-    """Partner / S corp outside basis year by year (lists of equal length)."""
-    return ent.basis_rollforward(contributions, net_income, distributions, ownership_pct, beginning_basis)
+def _basis_rollforward(contributions, net_income, distributions, ownership_pct=1.0, beginning_basis=0.0,
+                       whole_dollars=False):
+    """Partner / S corp outside basis year by year (lists of equal length). ``whole_dollars`` rounds each
+    year's share of income or loss to a whole dollar (half up) before it enters basis, for workpapers
+    kept without cents."""
+    return ent.basis_rollforward(contributions, net_income, distributions, ownership_pct, beginning_basis,
+                                 whole_dollars=whole_dollars)
 
 
 def _workbook(out: str = "TaxKit.xlsx"):
@@ -125,6 +134,7 @@ COMMANDS: Dict[str, Callable[..., Any]] = {
     "double_tax_burden": ent.double_tax_burden,
     # depreciation
     "macrs_table": dep.macrs_table,
+    "ads_table": dep.ads_table,
     "personal_property_schedule": dep.personal_property_schedule,
     "real_property_depreciation": dep.real_property_depreciation,
     "sec179_allowed": dep.sec179_allowed,
@@ -140,6 +150,7 @@ COMMANDS: Dict[str, Callable[..., Any]] = {
     "feie": inc.feie,
     "ltc_taxable": inc.ltc_taxable,
     "scholarship_taxable": inc.scholarship_taxable,
+    "property_damages_taxable": inc.property_damages_taxable,
     "oid_accrual": inc.oid_accrual,
     "tax_benefit_refund_income": inc.tax_benefit_refund_income,
     # losses
