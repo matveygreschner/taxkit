@@ -15,7 +15,7 @@ def _st(s, mfj, mfs=None, hoh=None):
 
 BPARAMS: Dict[str, dict] = {
     "gross_receipts_test": {"desc": "Sec. 448(c) small business gross receipts test (3-yr average)",
-                            "source": "Rev. Proc. 2024-40 sec. 3.32; Rev. Proc. 2025-32", 2025: 31_000_000,
+                            "source": "Rev. Proc. 2024-40 sec. 2.31; Rev. Proc. 2025-32 sec. 4.30", 2025: 31_000_000,
                             2026: 32_000_000},
     "interest_limit_pct": {"desc": "Sec. 163(j) limit as % of adjusted taxable income", "source": "IRC 163(j)(1)",
                            2025: 0.30, 2026: 0.30},
@@ -57,7 +57,7 @@ BPARAMS: Dict[str, dict] = {
     "de_minimis_afs": {"desc": "De minimis safe harbor per item - with AFS", "source": "Reg. 1.263(a)-1(f)",
                        2025: 5_000, 2026: 5_000},
     "bonus_pre_jan20_2025": {"desc": "Bonus % for property acquired before 1/20/2025, placed in service 2025",
-                             "source": "IRC 168(k)(8)", 2025: 0.40, 2026: 0.20},
+                             "source": "IRC 168(k)(6)(A) as in effect before P.L. 119-21", 2025: 0.40, 2026: 0.20},
     "sec179_suv_cap": {"desc": "Sec. 179 cap for heavy SUVs (6,001-14,000 lbs)", "source": "IRC 179(b)(5); Rev. Proc. 2025-32",
                        2025: 31_300, 2026: 32_000},
     "plan_credit_rate_small": {"desc": "Sec. 45E startup credit rate, <= 50 employees (51-100: 50%)",
