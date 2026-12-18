@@ -138,6 +138,9 @@ def kiddie_tax(
 
     NUI = unearned income - $2,700 (limited to the child's taxable income) is
     taxed as the increase in the parent's tax; the rest at the child's rates.
+    The child's tax is the larger of that total and the tax on all of the child's
+    taxable income at the child's own rates (Form 8615 line 18), so a parent in a
+    low bracket never lowers the child's tax.
     """
     std = standard_deduction("S", year, is_dependent=True, earned_income=earned_income)
     ti = max(0.0, earned_income + unearned_income - std)
@@ -145,8 +148,9 @@ def kiddie_tax(
     parent_increase = ordinary_tax(parent_taxable_income + nui, parent_status, year) - ordinary_tax(
         parent_taxable_income, parent_status, year)
     rest = ordinary_tax(ti - nui, "S", year)
-    return KiddieTaxResult(std, ti, nui, round(parent_increase, 2), rest, round(parent_increase + rest, 2),
-                           ordinary_tax(ti, "S", year))
+    own_rates = ordinary_tax(ti, "S", year)
+    return KiddieTaxResult(std, ti, nui, round(parent_increase, 2), rest,
+                           round(max(parent_increase + rest, own_rates), 2), own_rates)
 
 
 # --------------------------------------------------------------------------
@@ -160,10 +164,14 @@ class SocialSecurityResult:
 
 
 def taxable_social_security(
-    benefits: float, magi_without_ss: float, tax_exempt_interest: float, status: str
+    benefits: float, magi_without_ss: float, tax_exempt_interest: float, status: str,
+    lived_apart_all_year: bool = False,
 ) -> SocialSecurityResult:
-    """IRC 86 two-tier inclusion. MFS living with spouse: base amounts are 0."""
-    base1, base2 = {"MFJ": (32_000, 44_000), "MFS": (0, 0)}.get(status, (25_000, 34_000))
+    """IRC 86 two-tier inclusion. MFS who lived with the spouse at any time in the year: base
+    amounts are 0. MFS who lived apart all year (``lived_apart_all_year=True``) uses the single
+    amounts (IRC 86(c)(1)(C)(ii))."""
+    mfs = (25_000, 34_000) if lived_apart_all_year else (0, 0)
+    base1, base2 = {"MFJ": (32_000, 44_000), "MFS": mfs}.get(status, (25_000, 34_000))
     pi = magi_without_ss + tax_exempt_interest + 0.5 * benefits
     if pi <= base1:
         return SocialSecurityResult(pi, 0.0, "none")

@@ -585,10 +585,22 @@ def check_qbi(p: CompanyProfile) -> Opportunity:
     if _is_corp(p) or p.net_income_before_owner_pay <= 0:
         return o
     from ..individual import qbi_deduction_full
-    qbi = (p.net_income_before_owner_pay - (p.owner_salary if p.entity_type == "s_corp" else 0)) / max(1, p.num_owners)
-    ti = qbi + p.owner_other_income + (p.owner_salary if p.entity_type == "s_corp" else 0) - param(
-        "std_deduction", p.year, p.owner_filing_status)
+    from ..payroll import fica, self_employment_tax
     n = max(1, p.num_owners)   # QBI, W-2 wages and UBIA are allocated by ownership share (Reg. 1.199A-2)
+    profit_each = p.net_income_before_owner_pay / n
+    pay_each = p.owner_salary / n
+    if p.entity_type == "s_corp":
+        # QBI is net of the owner's W-2 salary and the employer payroll tax on it.
+        qbi = profit_each - pay_each - fica(pay_each, p.owner_filing_status, p.year).employer_total
+        non_qbi_pay = pay_each
+    else:
+        # QBI is net of the deductible half of SE tax (Reg. 1.199A-3(b)(1)(vi)); partnership
+        # guaranteed payments are not QBI (IRC 199A(c)(4)(B)).
+        half_se = self_employment_tax(profit_each, p.owner_filing_status, p.year).deduction_half
+        gp = pay_each if p.entity_type == "partnership" else 0.0
+        qbi = profit_each - gp - half_se
+        non_qbi_pay = gp
+    ti = qbi + p.owner_other_income + non_qbi_pay - param("std_deduction", p.year, p.owner_filing_status)
     w2 = (p.non_owner_wages + (p.owner_salary if p.entity_type == "s_corp" else 0)) / n
     d = qbi_deduction_full(qbi, w2, p.ubia / n, ti, 0.0, p.owner_filing_status, p.sstb, p.year)
     thr = param("qbi_threshold", p.year, p.owner_filing_status)
@@ -617,8 +629,10 @@ def check_retirement_plan(p: CompanyProfile) -> Opportunity:
         comp = p.owner_salary
         employer = 0.25 * comp
     else:
-        net_se = max(0.0, _base_profit(p)) * 0.9235
-        comp = net_se * 0.9235                     # earned income net of 1/2 SE tax (approx.)
+        from ..payroll import self_employment_tax
+        prof = max(0.0, _base_profit(p))
+        # Earned income = net profit less the deductible half of SE tax (IRC 401(c)(2)).
+        comp = prof - self_employment_tax(prof, p.owner_filing_status, y).deduction_half
         employer = 0.20 * comp
     deferral = min(param("k401_limit", y), comp)
     owner_total = min(param("dc_limit", y), comp, deferral + employer)   # Sec. 415(c): 100% of compensation

@@ -27,10 +27,14 @@ def traditional_ira_deduction(contribution: float, magi: float, status: str, cov
                               spouse_covered: bool = False, compensation: float = 1e12, age: int = 30,
                               year: int = DEFAULT_YEAR) -> float:
     """Deductible traditional IRA contribution.
-    Phase-out applies if the taxpayer is covered, or (MFJ) only the spouse is covered.
+    Phase-out applies if the taxpayer is covered, or only the spouse is covered and the return is
+    MFJ (the higher spousal range) or MFS ($0 to $10,000). An MFS filer who lived apart from the
+    spouse all year is not treated as married for this limit (IRC 219(g)(4)): pass ``status="S"``.
     A partially phased-out deduction is rounded up to $10 with a $200 minimum."""
     contrib = min(contribution, ira_contribution_limit(compensation, age, year))
-    if covered_by_plan:
+    if covered_by_plan or (spouse_covered and status == "MFS"):
+        # MFS: the range starts at $0 whichever spouse is covered (IRC 219(g)(3)(B)(iii));
+        # the higher amount in 219(g)(7) is for joint returns only.
         start = param("ira_phase_start_covered", year, status)
         rng = param("ira_phase_range_covered", year, status)
     elif spouse_covered and status == "MFJ":
