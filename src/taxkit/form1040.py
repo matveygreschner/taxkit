@@ -100,7 +100,7 @@ def compute_return(r: Return1040) -> Result1040:
     gross = (r.wages + r.taxable_interest + r.ordinary_dividends + r.net_capital_gain + r.schedule_c_profit
              + r.other_income + r.taxable_social_security)
     other_adj = (se.deduction_half + r.se_health_insurance + r.se_retirement + r.ira_deduction
-                 + min(r.educator_expenses, 300) + r.alimony_paid + r.other_adjustments)
+                 + min(r.educator_expenses, param("educator_max", y)) + r.alimony_paid + r.other_adjustments)
     # Student loan interest (IRC 221): phased out on MAGI figured before this deduction; not allowed MFS.
     sli = min(r.student_loan_interest, param("sli_max", y))
     if sli and s == "MFS":

@@ -140,6 +140,7 @@ def form_1040(ck: Checker, fuzz: int):
         b["net_capital_gain"] = lt
         b["net_ltcg_for_rates"] = max(0, lt)
         b["num_seniors"] = rnd.randint(0, 2)
+        b["educator_expenses"] = rnd.choice([0, 325, 500])
         s = dict(sch)
         s.update(med=round(rnd.uniform(0, 40_000), 2), salt=round(rnd.uniform(0, 60_000), 2),
                  mort=round(rnd.uniform(0, 50_000), 2), bal=round(rnd.uniform(0, 1_500_000), 2),
@@ -309,6 +310,10 @@ def depreciation(ck):
                  {(D, "s_ded"): d, (D, "s_cf"): cf})
     for su, m in [(52_000, 12), (60_000, 6), (20_000, 3)]:
         ck.check("Startup", {(D, "su"): su, (D, "su_m"): m}, {(D, "su_y1"): dep.startup_costs(su, m)[0]})
+    # filling only the first mileage box must not pick up miles from the second
+    for y, exp in [(2025, 7_000), (2026, 7_250)]:
+        ck.check("Mileage, one box", {**year(y), (D, "miles"): 10_000}, {(D, "mile_d"): exp})
+    ck.check("Mileage, split year", {**year(2026), (D, "miles"): 6_000, (D, "miles_jul"): 4_000}, {(D, "mile_d"): 7_390})
 
 
 def income_items(ck):

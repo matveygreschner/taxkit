@@ -45,11 +45,11 @@ def build_1040(wb, reg):
     c.inp("se_ret", "Self-employed retirement (SEP/Keogh)", 0, note="Retirement sheet")
     c.inp("ira", "Deductible IRA contribution", 0, note="Retirement sheet")
     c.inp("sli", "Student loan interest (max $2,500)", 0)
-    c.inp("educator", "Educator expenses (max $300)", 0)
+    c.inp("educator", "Educator expenses", 0, note="Capped at $300 for 2025, $350 for 2026 and 2027")
     c.inp("alimony", "Alimony paid (pre-2019 decree)", 0)
     c.inp("other_adj", "Other adjustments", 0)
     c.calc("adj_other", "(helper) adjustments other than student loan interest",
-           "{half_se}+{se_health}+{se_ret}+{ira}+MIN({educator},300)+{alimony}+{other_adj}")
+           "{half_se}+{se_health}+{se_ret}+{ira}+MIN({educator},{P:educator_max})+{alimony}+{other_adj}")
     c.calc("sli_ok", "Student loan interest allowed (phase-out on MAGI; none MFS)",
            "IF({status}=\"MFS\",0,ROUND(MAX(0,MIN({sli},{P:sli_max})*(1-MAX(0,{gross}-{adj_other}"
            "-{PS:sli_phase_start:status})/{PS:sli_phase_range:status})),2))")
@@ -521,8 +521,9 @@ def build_depreciation(wb, reg):
     c.calc("su_ann", "Annual amortization thereafter", "({su}-{su_imm})/180*12")
     c.inp("i197", "Sec. 197 intangible cost (goodwill etc.)", 0)
     c.calc("a197", "Sec. 197 annual amortization (15 yrs)", "{i197}/15")
-    c.inp("miles", "Business miles, January-June", 5_000, "num")
-    c.inp("miles_jul", "Business miles, July-December", 5_000, "num")
+    c.inp("miles", "Business miles, January-June", 10_000, "num",
+          note="For 2026, split the year: the rate rose on July 1")
+    c.inp("miles_jul", "Business miles, July-December", 0, "num")
     # An unpublished rate is text on the Rates sheet, which SUMIFS reads as 0.
     c.calc("mile_d", "Standard mileage deduction",
            'IF({P:mileage_business}*{P:mileage_business_jul}=0,"Rate not published",'

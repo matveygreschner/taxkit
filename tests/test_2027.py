@@ -88,3 +88,9 @@ def test_worked_joint_return():
     assert r.income_tax == pytest.approx(23_769)
     assert r.total_tax == pytest.approx(19_169)             # less 2 x 2,300 child tax credit
     assert r.balance_due == pytest.approx(-831)
+
+
+@pytest.mark.parametrize("year, cap", [(2025, 300), (2026, 350), (2027, 350)])  # one limit was fixed at $300
+def test_educator_cap_follows_the_year(year, cap):
+    r = compute_return(Return1040(year=year, status="S", wages=60_000, educator_expenses=500))
+    assert r.agi == 60_000 - cap
