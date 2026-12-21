@@ -156,9 +156,10 @@ def sec_tax_profile(facts: List[dict], company: str = "", source: str = "SEC XBR
 UNDERPAYMENT_RATES = {
     "2025Q1": 0.07, "2025Q2": 0.07, "2025Q3": 0.07, "2025Q4": 0.07,
     "2026Q1": 0.07, "2026Q2": 0.06, "2026Q3": 0.07, "2026Q4": 0.07,
+    "2027Q1": 0.08,
 }
-UNDERPAYMENT_RATES_SOURCE = ("IRS quarterly interest rates (irs.gov/payments/quarterly-interest-rates); IR-2026-98 / "
-                             "Rev. Rul. 2026-15 for Q4 2026. Checked 2026-11-26.")
+UNDERPAYMENT_RATES_SOURCE = ("IRS quarterly interest rates (irs.gov/payments/quarterly-interest-rates); IRB 2026-50 "
+                             "for Q1 2027. Checked 2026-12-21.")
 
 
 def underpayment_rate(quarter: str, overrides: Optional[Dict[str, float]] = None) -> dict:

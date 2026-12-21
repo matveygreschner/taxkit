@@ -53,7 +53,7 @@ class Return1040:
     qbi_w2_wages: float | None = None      # set (with qbi_ubia / qbi_sstb) to apply the wage/UBIA/SSTB limits
     qbi_ubia: float = 0.0
     qbi_sstb: bool = False
-    qbi_active: bool = True                # materially participates (2026+ $400 minimum)
+    qbi_active: bool = True                # materially participates (2026+ minimum)
     # Credits / payments / other taxes
     qualifying_children: int = 0
     other_dependents: int = 0

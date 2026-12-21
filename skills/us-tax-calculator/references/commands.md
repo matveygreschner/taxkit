@@ -92,7 +92,7 @@ Args: `benefits`=**required**, `magi_without_ss`=**required**, `tax_exempt_inter
 
 ### `qbi_deduction`
 
-Lesser of 20% x QBI or 20% x (TI before QBI - net capital gain incl. QD), plus the 2026+ $400 minimum for at least $1,000 of active QBI. Simplified: assumes the W-2 wage / UBIA and SSTB limits don't bind - above the threshold use :func:`qbi_deduction_full`.
+Lesser of 20% x QBI or 20% x (TI before QBI - net capital gain incl. QD), plus the 2026+ minimum ($400 for at least $1,000 of active QBI in 2026, indexed). Simplified: assumes the W-2 wage / UBIA and SSTB limits don't bind - above the threshold use :func:`qbi_deduction_full`.
 
 Args: `qbi`=**required**, `taxable_income_before_qbi`=**required**, `net_capital_gain`=**required**, `status`=**required**, `year`=2026, `active`=True
 
@@ -106,7 +106,7 @@ Args: `agi`=**required**, `status`=**required**, `year`=2026, `medical_expenses`
 
 ### `salt_cap`
 
-OBBBA SALT cap: $40,000 (2025) / $40,400 (2026), reduced 30% of MAGI over $500K / $505K, never below $10,000 ($5,000 MFS).
+OBBBA SALT cap: $40,000 (2025) / $40,400 (2026) / $40,804 (2027), reduced 30% of MAGI over $500K / $505K / $510,050, never below $10,000 ($5,000 MFS).
 
 Args: `magi`=**required**, `status`=**required**, `year`=2026
 

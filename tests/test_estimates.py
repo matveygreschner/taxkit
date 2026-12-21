@@ -138,15 +138,15 @@ class TestPenaltyLedger:
 
     def test_refuses_unknown_rate(self):
         inst = [{"due": "2027-01-15", "required": 1_000}]
-        with pytest.raises(ValueError, match="2027Q1"):
+        with pytest.raises(ValueError, match="2027Q2"):
             underpayment_penalty(inst, [], year=2026)
 
     def test_override_and_projection_are_labeled(self):
         inst = [{"due": "2027-01-15", "required": 1_000}]
-        o = underpayment_penalty(inst, [], year=2026, rate_overrides={"2027Q1": 0.07, "2027Q2": 0.07})
-        assert not o.projected and o.rate_sources["2027Q1"].startswith("caller-supplied")
+        o = underpayment_penalty(inst, [], year=2026, rate_overrides={"2027Q2": 0.07})
+        assert not o.projected and o.rate_sources["2027Q2"].startswith("caller-supplied")
         p = underpayment_penalty(inst, [], year=2026, rate_assumption="hold_last")
-        assert p.projected and p.rate_sources["2027Q1"].startswith("PROJECTED")
+        assert p.projected and p.rate_sources["2027Q2"].startswith("PROJECTED")
 
     @pytest.mark.parametrize("extra", [0, 100, 1_000, 5_000])
     def test_extra_payment_never_raises_penalty(self, sh, extra):
@@ -232,7 +232,7 @@ class TestYearEndProjection:
 
     def test_2026_needs_2027_rates(self):
         r = {"year": 2026, "status": "S", "wages": 100_000, "withholding": 5_000}
-        with pytest.raises(ValueError, match="2027Q1"):
+        with pytest.raises(ValueError, match="2027Q2"):
             year_end_projection(r, [], as_of="2026-11-26")
         p = year_end_projection(r, [], as_of="2026-11-26", rate_assumption="hold_last")
         assert p.projected_rates and p.penalty_if_nothing_changes > 0

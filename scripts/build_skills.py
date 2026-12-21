@@ -92,15 +92,17 @@ def commands_md(groups) -> str:
 
 
 def money(v):
+    if v is None:
+        return "not published"
     if isinstance(v, float) and v <= 1:
         return f"{v:.2%}".rstrip("0").rstrip(".") + ("" if f"{v:.2%}".endswith("%") else "")
     return f"${v:,.0f}" if isinstance(v, (int, float)) and v >= 1 else str(v)
 
 
 def rates_md() -> str:
-    out = ["# Rates and limits, 2025 and 2026", "",
+    out = ["# Rates and limits, 2025-2027", "",
            "Generated from `taxkit/params.py`. Sources: Rev. Proc. 2024-40 (2025, as amended by OBBBA), "
-           "Rev. Proc. 2025-32 (2026).", "", "## Ordinary brackets (lower bound of each rate)", ""]
+           "Rev. Proc. 2025-32 (2026), Rev. Proc. 2026-35 (2027).", "", "## Ordinary brackets (lower bound of each rate)", ""]
     for y in P.YEARS:
         out += [f"### {y}", "", "| Rate | " + " | ".join(P.STATUSES[:4]) + " |", "|---|" + "---:|" * 4]
         for i, rate in enumerate(P.ORDINARY_RATES):
@@ -109,27 +111,30 @@ def rates_md() -> str:
         out += ["", "Capital gains: 0% up to / 15% up to: " + "; ".join(
             f"{s} ${P.capital_gain_brackets(y, s)[1][0]:,.0f} / ${P.capital_gain_brackets(y, s)[2][0]:,.0f}"
             for s in P.STATUSES[:4]), ""]
-    out += ["## Parameters", "", "| Key | Description | 2025 | 2026 | Source |", "|---|---|---|---|---|"]
+    years = " | ".join(map(str, P.YEARS))
+    out += ["## Parameters", "", f"| Key | Description | {years} | Source |", "|---|---|" + "---|" * len(P.YEARS) + "---|"]
     for k, e in P.PARAMS.items():
         def cell(y):
             v = e[y]
             if isinstance(v, dict):
                 return "; ".join(f"{s} {money(v[s])}" for s in ("S", "MFJ", "MFS", "HOH"))
+            if k.startswith("mileage") and v is not None:
+                return f"${v:.3f}"
             return money(v)
-        out.append(f"| `{k}` | {e['desc']} | {cell(2025)} | {cell(2026)} | {e['source']} |")
+        out.append(f"| `{k}` | {e['desc']} | {' | '.join(cell(y) for y in P.YEARS)} | {e['source']} |")
     return "\n".join(out) + "\n"
 
 
 def bparams_md() -> str:
-    out = ["# Business parameters, 2025 and 2026", "", "Generated from `taxkit/business/bparams.py`.", "",
-           "| Key | Description | 2025 | 2026 | Source |", "|---|---|---|---|---|"]
+    out = ["# Business parameters, 2025-2027", "", "Generated from `taxkit/business/bparams.py`.", "",
+           f"| Key | Description | {' | '.join(map(str, P.YEARS))} | Source |", "|---|---|" + "---|" * len(P.YEARS) + "---|"]
     for k, e in BPARAMS.items():
         def cell(y):
             v = e[y]
             if isinstance(v, dict):
                 return "; ".join(f"{s} {money(v[s])}" for s in ("S", "MFJ"))
             return money(v)
-        out.append(f"| `{k}` | {e['desc']} | {cell(2025)} | {cell(2026)} | {e['source']} |")
+        out.append(f"| `{k}` | {e['desc']} | {' | '.join(cell(y) for y in P.YEARS)} | {e['source']} |")
     return "\n".join(out) + "\n"
 
 

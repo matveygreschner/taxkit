@@ -193,7 +193,7 @@ def qbi_deduction(
     active: bool = True,
 ) -> QBIResult:
     """Lesser of 20% x QBI or 20% x (TI before QBI - net capital gain incl. QD), plus the 2026+
-    $400 minimum for at least $1,000 of active QBI. Simplified: assumes the W-2 wage / UBIA and SSTB
+    minimum ($400 for at least $1,000 of active QBI in 2026, indexed). Simplified: assumes the W-2 wage / UBIA and SSTB
     limits don't bind - above the threshold use :func:`qbi_deduction_full`.
 
     QBI should already be net of losses from other businesses and reduced by the deductible half of
@@ -229,7 +229,7 @@ def qbi_deduction_full(qbi: float, w2_wages: float, ubia: float, taxable_income_
                        year: int = DEFAULT_YEAR, active_participant: bool = True) -> QBIDetail:
     """Sec. 199A for one trade or business: 20% of QBI, limited above the threshold by the
     greater of 50% of W-2 wages or 25% of W-2 wages + 2.5% of UBIA, with SSTB phase-out,
-    the overall 20%-of-(TI - net capital gain) cap and the 2026+ $400 minimum."""
+    the overall 20%-of-(TI - net capital gain) cap and the 2026+ minimum."""
     thr = param("qbi_threshold", year, status)
     rng = param("qbi_phase_range", year, status)
     ti = max(0.0, taxable_income_before_qbi)

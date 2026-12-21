@@ -42,6 +42,7 @@ def test_api_command():
 
 def test_underpayment_rate_override():
     assert underpayment_rate("2026Q2")["rate"] == 0.06
-    assert underpayment_rate("2027Q1", {"2027Q1": 0.07})["source"].startswith("caller-supplied")
+    assert underpayment_rate("2027Q1")["rate"] == 0.08       # IRB 2026-50
+    assert underpayment_rate("2027Q2", {"2027Q2": 0.07})["source"].startswith("caller-supplied")
     with pytest.raises(ValueError):
-        underpayment_rate("2027Q1")
+        underpayment_rate("2027Q2")

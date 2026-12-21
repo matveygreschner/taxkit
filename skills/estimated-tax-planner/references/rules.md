@@ -31,14 +31,14 @@ Each installment is **25%** of that amount, due Apr 15, Jun 15, Sep 15 and Jan 1
 - **Rate:** the IRC 6621(a)(2) underpayment rate (federal short-term rate + 3%), set **quarterly**. A shortfall spanning a rate change is split at the quarter boundary.
 - **Day basis:** a 365-day year, or 366 in a leap year. Simple interest, not compounded.
 
-| Quarter | 2025 | 2026 |
-|---|---|---|
-| Q1 | 7% | 7% |
-| Q2 | 7% | 6% |
-| Q3 | 7% | 7% |
-| Q4 | 7% | 7% |
+| Quarter | 2025 | 2026 | 2027 |
+|---|---|---|---|
+| Q1 | 7% | 7% | 8% |
+| Q2 | 7% | 6% | not announced |
+| Q3 | 7% | 7% | not announced |
+| Q4 | 7% | 7% | not announced |
 
-Source: irs.gov/payments/quarterly-interest-rates (IR-2026-98 / Rev. Rul. 2026-15 for Q4 2026). 2027 rates were not yet announced as of 2026-11-26, so pass them as overrides when published.
+Source: irs.gov/payments/quarterly-interest-rates (IR-2026-98 / Rev. Rul. 2026-15 for Q4 2026; IRB 2026-50 for Q1 2027). Later 2027 rates were not yet announced as of 2026-12-21, so pass them as overrides when published.
 
 ## Due dates (IRC 7503)
 A due date on a Saturday, Sunday or legal holiday moves to the next business day. The holidays are the

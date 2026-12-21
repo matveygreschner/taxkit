@@ -491,7 +491,8 @@
   "i197": "$C$69",
   "a197": "$C$70",
   "miles": "$C$71",
-  "mile_d": "$C$72"
+  "miles_jul": "$C$72",
+  "mile_d": "$C$73"
  },
  "Income_Items": {
   "ss_status": "$C$5",

@@ -222,10 +222,10 @@ class Calc:
                 return METHOD_CELL
             if tok.startswith("PS:"):
                 _, key, s = tok.split(":")
-                return f'SUMIFS({rates("F")},{rates("A")},"{key}",{rates("B")},{self.ref(s)})'
+                return f'SUMIFS({rates("G")},{rates("A")},"{key}",{rates("B")},{self.ref(s)})'
             if tok.startswith("P:"):
                 key = tok[2:]
-                return f'SUMIFS({rates("F")},{rates("A")},"{key}")'
+                return f'SUMIFS({rates("G")},{rates("A")},"{key}")'
             for kind in ("TAXC25", "TAXC28", "TAX", "CGT", "MINT"):
                 if tok.startswith(kind + ":"):
                     _, x, s = tok.split(":")

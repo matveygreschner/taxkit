@@ -25,7 +25,7 @@ def build_start(wb, sheet_index):
         ws.column_dimensions[col].width = w
     ws["B1"] = "TaxKit - Federal Income Tax Workbook"
     ws["B1"].font = F_TITLE
-    ws["B2"] = ("Formula-driven calculators for U.S. individual & business income tax, tax years 2025-2026 "
+    ws["B2"] = ("Formula-driven calculators for U.S. individual & business income tax, tax years 2025-2027 "
                 "(OBBBA). Works in Microsoft Excel and Google Sheets.")
     ws["B2"].font = F_SUB
     ws["B4"] = "SETTINGS"
@@ -40,7 +40,7 @@ def build_start(wb, sheet_index):
     dv = DataValidation(type="list", formula1='"' + ",".join(str(y) for y in P.YEARS) + '"')
     ws.add_data_validation(dv)
     dv.add("C6")
-    ws["D6"] = "Choose 2025 or 2026."
+    ws["D6"] = "Choose 2025, 2026 or 2027."
     ws["D6"].font = F_NOTE
     ws["B7"] = "Method"
     ws["B7"].font = F_LABEL
@@ -118,8 +118,8 @@ def build_start(wb, sheet_index):
 
 def build_rates(wb, reg: Registry):
     ws = wb.create_sheet("Rates")
-    _header(ws, 1, ["Key", "Status", "Description", 2025, 2026, "Active year", "Source"])
-    for col, w in zip("ABCDEFG", (30, 8, 58, 14, 14, 14, 52)):
+    _header(ws, 1, ["Key", "Status", "Description", *P.YEARS, "Active year", "Source"])
+    for col, w in zip("ABCDEFGH", (30, 8, 58, 14, 14, 14, 14, 52)):
         ws.column_dimensions[col].width = w
     r = 2
     for key, entry in P.PARAMS.items():
@@ -129,19 +129,19 @@ def build_rates(wb, reg: Registry):
             ws.cell(r, 2, st).font = F_LABEL
             ws.cell(r, 3, entry["desc"]).font = F_LABEL
             for j, y in enumerate(P.YEARS):
-                v = P.param(key, y, None if st == "ALL" else st)
+                v = "not published" if entry[y] is None else P.param(key, y, None if st == "ALL" else st)
                 c = ws.cell(r, 4 + j, v)
                 c.font = F_INPUT
                 c.number_format = FMT["pct"] if isinstance(v, float) and v <= 1 else FMT["money0"]
                 if key.startswith("mileage") or key in ("ltc_per_diem",):
                     c.number_format = "$#,##0.000"
-            f = ws.cell(r, 6, f"=INDEX(D{r}:E{r},MATCH(Start!$C$6,$D$1:$E$1,0))")
+            f = ws.cell(r, 7, f"=INDEX(D{r}:F{r},MATCH(Start!$C$6,$D$1:$F$1,0))")
             f.number_format = ws.cell(r, 4).number_format
-            ws.cell(r, 7, entry["source"]).font = F_NOTE
+            ws.cell(r, 8, entry["source"]).font = F_NOTE
             r += 1
     reg.rates_rows = r - 2
     ws.freeze_panes = "A2"
-    ws.auto_filter.ref = f"A1:G{r - 1}"
+    ws.auto_filter.ref = f"A1:H{r - 1}"
     return ws
 
 

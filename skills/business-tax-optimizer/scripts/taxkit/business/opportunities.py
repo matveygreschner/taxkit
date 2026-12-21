@@ -81,7 +81,7 @@ class CompanyProfile:
     nhce_count: int = 0
     plan_startup_costs: float = 5_000.0
     planned_employer_contribution_per_employee: float = 1_000.0
-    employees_over_credit_wage_cap: int = 0        # employees with FICA wages over $105K (2025) / $110K (2026)
+    employees_over_credit_wage_cap: int = 0        # employees with FICA wages over $105K (2025) / $110K (2026-2027)
     hiring_new_employees: bool = False
     childcare_expenses: float = 0.0                # qualified childcare facility/provider expenditures
     childcare_referral_expenses: float = 0.0        # resource & referral expenditures (10%)
@@ -337,7 +337,7 @@ def check_depreciation(p: CompanyProfile) -> Opportunity:
                  "many states decouple from bonus)",
                  "Consider electing out by class (any year) if you expect higher future rates or have expiring NOLs; "
                  "the 40% election is available only on the first tax year ending after 1/19/2025",
-                 "Heavy SUVs: Sec. 179 capped at $32,000 (2026)"]
+                 f"Heavy SUVs: Sec. 179 capped at ${bparam('sec179_suv_cap', p.year):,.0f} ({p.year})"]
     o.risks = ["Recapture as ordinary income on sale (Sec. 1245)", "State conformity varies",
                "Valued alone - see the deduction-capacity check for the combined effect"]
     o.confidence = "high"
@@ -752,10 +752,13 @@ def check_charity_corp(p: CompanyProfile) -> Opportunity:
 
 
 def check_compliance(p: CompanyProfile) -> Opportunity:
-    o = Opportunity("compliance_2026", "2026 information-reporting and safe-harbor housekeeping", "Compliance", True,
+    o = Opportunity("compliance_2026", f"{max(2026, p.year)} information-reporting and safe-harbor housekeeping",
+                    "Compliance", True,
                     savings_type="compliance",
                     authority=["OBBBA sec. 70432-70433 (1099-K / 1099-NEC thresholds)", "Reg. 1.263(a)-1(f) de minimis"])
-    o.summary = ("1099-NEC/MISC threshold rises to $2,000 for payments after 2025 (1099-K is back to $20,000 and 200 "
+    o.summary = ("1099-NEC/MISC threshold rises to $2,000 for payments after 2025"
+                 + (f" and is ${bparam('nec_1099_threshold', p.year):,.0f} for {p.year}" if p.year > 2026 else "")
+                 + " (1099-K is back to $20,000 and 200 "
                  "transactions). Adopt the de minimis safe harbor ($2,500 per item, $5,000 with an AFS) to expense small purchases"
                  + ("; buildings with basis <= $1M may also qualify for the small taxpayer safe harbor." if
                     p.avg_gross_receipts_3yr <= bparam("small_bldg_receipts", p.year) else "."))

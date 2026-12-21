@@ -75,8 +75,8 @@ def year_end_projection(return_inputs: dict, estimated_payments: Optional[List[d
     [{"date", "amount"}] already made or scheduled. ``prior_year``: as in ``safe_harbor``.
     ``ira``: {"balance", "rollover_dates_last_12_months": [], "cash_available_for_60_days",
     "withholding_rate": None (10% default, IRC 3405(b))} to evaluate the IRA withholding remedies.
-    A 2026 penalty runs to April 15, 2027: pass ``rate_overrides`` for 2027 quarters (from irs.gov) or
-    ``rate_assumption="hold_last"`` to project them (results are labeled)."""
+    A 2026 penalty runs to April 15, 2027: pass ``rate_overrides`` for 2027 Q2 (from irs.gov) or
+    ``rate_assumption="hold_last"`` to project it (results are labeled)."""
     pays = list(estimated_payments or [])
     ri = dict(return_inputs)
     year = int(ri.get("year", 2026))

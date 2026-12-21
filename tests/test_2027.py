@@ -1,0 +1,90 @@
+"""2027 figures against Rev. Proc. 2026-35, Notice 2026-66 and Publication 15, and one worked return."""
+from datetime import date
+
+import pytest
+
+from taxkit.business.bparams import bparam
+from taxkit.business.opportunities import CompanyProfile, check_compliance
+from taxkit.form1040 import Return1040, compute_return
+from taxkit.params import DEFAULT_YEAR, mileage_rate, param
+from taxkit.payroll import fica
+from taxkit.rates import ordinary_tax
+
+
+def test_default_year_is_still_2026():
+    assert DEFAULT_YEAR == 2026
+
+
+@pytest.mark.parametrize("status, income, tax", [      # base amounts printed in the section 3.01 tables
+    ("S", 109_125, 18_549), ("S", 661_375, 199_237.75),
+    ("MFJ", 104_050, 11_974), ("MFJ", 218_250, 37_098), ("MFJ", 793_650, 213_290.50),
+    ("MFS", 396_825, 106_645.25), ("HOH", 661_350, 197_360),
+])
+def test_rate_tables(status, income, tax):
+    assert ordinary_tax(income, status, 2027) == pytest.approx(tax)
+
+
+@pytest.mark.parametrize("key, status, value", [
+    ("std_deduction", "S", 16_600), ("std_deduction", "MFJ", 33_200), ("std_deduction", "HOH", 24_925),
+    ("std_additional", "S", 2_100), ("std_additional", "MFJ", 1_700), ("dep_std_min", None, 1_400),
+    ("ctc_per_child", None, 2_300), ("ctc_refundable", None, 1_800),
+    ("qbi_threshold", "S", 208_300), ("qbi_threshold", "MFJ", 416_600), ("qbi_threshold", "MFS", 208_325),
+    ("sec179_limit", None, 2_640_000), ("sec179_phaseout", None, 4_230_000),
+    ("ebl_threshold", "S", 264_000), ("ebl_threshold", "MFJ", 528_000),
+    ("feie_limit", None, 137_300), ("gift_annual_exclusion", None, 20_000), ("estate_exclusion", None, 15_480_000),
+    ("sli_phase_start", "S", 90_000), ("sli_phase_start", "MFJ", 180_000), ("transit_monthly", None, 350),
+    ("k401_limit", None, 25_500), ("k401_catchup", None, 8_500), ("k401_catchup_60_63", None, 11_750),
+    ("dc_limit", None, 75_000), ("ira_limit", None, 7_500), ("ira_catchup", None, 1_100),
+    ("ira_phase_start_covered", "S", 83_000), ("ira_phase_start_covered", "MFJ", 133_000),
+    ("roth_phase_start", "S", 158_000), ("roth_phase_start", "MFJ", 250_000),
+    ("ss_wage_base", None, 192_300), ("salt_cap", "S", 40_804), ("salt_cap", "MFS", 20_402),
+])
+def test_published_parameters(key, status, value):
+    assert param(key, 2027, status) == value
+
+
+@pytest.mark.parametrize("key, value", [
+    ("gross_receipts_test", 33_000_000), ("sec179_suv_cap", 33_100), ("qsbs_cap", 15_480_000),
+    ("qsbs_assets", 77_390_000), ("nec_1099_threshold", 2_100), ("info_return_penalty", 360),
+    ("contrib_credit_wage_cap", 110_000), ("childcare_credit_max", 515_943.67),
+    ("childcare_credit_max_small", 619_132.40),
+])
+def test_published_business_parameters(key, value):
+    assert bparam(key, 2027) == value
+
+
+def test_mileage_rate_by_date():
+    assert mileage_rate(date(2026, 6, 30)) == param("mileage_business", 2026) == 0.725
+    assert mileage_rate(date(2026, 7, 1)) == 0.76
+    assert mileage_rate(date(2026, 6, 30), "medical") == 0.205
+    assert mileage_rate(date(2026, 7, 1), "medical") == 0.235
+    assert mileage_rate(date(2025, 12, 31)) == param("mileage_business", 2025)
+    assert mileage_rate(date(2027, 8, 1), "charity") == 0.14
+
+
+@pytest.mark.parametrize("on", [date(2027, 1, 1), date(2027, 7, 1)])
+@pytest.mark.parametrize("kind", ["business", "medical"])
+def test_unpublished_mileage_rate_raises(on, kind):
+    with pytest.raises(ValueError, match="has not published a 2027 figure"):
+        mileage_rate(on, kind)
+
+
+def test_social_security_stops_at_the_wage_base():
+    assert fica(250_000, "S", 2027).employee_ss == pytest.approx(192_300 * 0.062)
+
+
+def test_1099_threshold_text():
+    assert "$2,100 for 2027" in check_compliance(CompanyProfile(year=2027)).summary
+
+
+def test_worked_joint_return():
+    """Couple, two children: wages 180,000, interest 2,000, qualified dividends 3,000, long-term gain 10,000."""
+    r = compute_return(Return1040(year=2027, status="MFJ", wages=180_000, taxable_interest=2_000,
+                                  ordinary_dividends=3_000, qualified_dividends=3_000, net_capital_gain=10_000,
+                                  net_ltcg_for_rates=10_000, qualifying_children=2, withholding=20_000))
+    assert r.agi == 195_000
+    assert r.taxable_income == 161_800                      # less the 33,200 standard deduction
+    # Ordinary 148,800: 11,974 + 22% x 44,750 = 21,819. The other 13,000 sits above 102,100: 15% = 1,950.
+    assert r.income_tax == pytest.approx(23_769)
+    assert r.total_tax == pytest.approx(19_169)             # less 2 x 2,300 child tax credit
+    assert r.balance_due == pytest.approx(-831)

@@ -87,7 +87,7 @@ def build_1040(wb, reg):
     c.inp("other_qbi", "Other QBI (K-1s)", 0)
     c.calc("qbi_amt", "Qualified business income (net; losses offset)",
            "IF({schc}>0,{schc}-{half_se}-{se_health}-{se_ret},{schc})+{other_qbi}")
-    c.calc("qbi", "QBI deduction (at/below threshold; 2026+ $400 minimum)",
+    c.calc("qbi", "QBI deduction (at/below threshold; 2026+ active-business minimum)",
            "IF({qbi_amt}<=0,0,ROUND(MAX(MAX(0,MIN({P:qbi_rate}*{qbi_amt},{P:qbi_rate}*MAX(0,{ti_bq}-{qdiv}"
            "-MAX(0,{ltcg})))),IF({qbi_amt}>={P:qbi_min_qbi},{P:qbi_min_deduction},0)),2))",
            note="Above the threshold, W-2 wage / UBIA / SSTB limits apply - use the engine's qbi_deduction_full.")
@@ -521,8 +521,12 @@ def build_depreciation(wb, reg):
     c.calc("su_ann", "Annual amortization thereafter", "({su}-{su_imm})/180*12")
     c.inp("i197", "Sec. 197 intangible cost (goodwill etc.)", 0)
     c.calc("a197", "Sec. 197 annual amortization (15 yrs)", "{i197}/15")
-    c.inp("miles", "Business miles", 10_000, "num")
-    c.calc("mile_d", "Standard mileage deduction", "{miles}*{P:mileage_business}", total=True)
+    c.inp("miles", "Business miles, January-June", 5_000, "num")
+    c.inp("miles_jul", "Business miles, July-December", 5_000, "num")
+    # An unpublished rate is text on the Rates sheet, which SUMIFS reads as 0.
+    c.calc("mile_d", "Standard mileage deduction",
+           'IF({P:mileage_business}*{P:mileage_business_jul}=0,"Rate not published",'
+           "{miles}*{P:mileage_business}+{miles_jul}*{P:mileage_business_jul})", total=True)
     return c
 
 
