@@ -38,7 +38,8 @@ def _form_1040(**kw):
     Pass any Return1040 field (year, status, method, wages, taxable_interest,
     ordinary_dividends, qualified_dividends, net_capital_gain, net_ltcg_for_rates, schedule_c_profit,
     other_income, taxable_social_security, se_health_insurance, se_retirement, ira_deduction,
-    student_loan_interest, educator_expenses, alimony_paid, other_adjustments, age65_or_blind_boxes,
+    student_loan_interest, educator_expenses, educator_expenses_spouse (MFJ: the other spouse's, capped
+    separately), alimony_paid, other_adjustments, age65_or_blind_boxes,
     num_seniors, qualified_tips, qualified_overtime, car_loan_interest, other_qbi, qualifying_children,
     other_dependents, other_credits, net_investment_income, withholding, estimated_payments) and
     ``itemized`` = dict of itemized_deductions() arguments (medical_expenses, state_local_taxes,

@@ -46,10 +46,13 @@ def build_1040(wb, reg):
     c.inp("ira", "Deductible IRA contribution", 0, note="Retirement sheet")
     c.inp("sli", "Student loan interest (max $2,500)", 0)
     c.inp("educator", "Educator expenses", 0, note="Capped at $300 for 2025, $350 for 2026 and 2027")
+    c.inp("educator_sp", "  Other spouse's educator expenses (MFJ only)", 0,
+          note="If both spouses are educators. Each has their own cap; ignored unless MFJ")
     c.inp("alimony", "Alimony paid (pre-2019 decree)", 0)
     c.inp("other_adj", "Other adjustments", 0)
     c.calc("adj_other", "(helper) adjustments other than student loan interest",
-           "{half_se}+{se_health}+{se_ret}+{ira}+MIN({educator},{P:educator_max})+{alimony}+{other_adj}")
+           "{half_se}+{se_health}+{se_ret}+{ira}+MIN({educator},{P:educator_max})"
+           "+IF({status}=\"MFJ\",MIN({educator_sp},{P:educator_max}),0)+{alimony}+{other_adj}")
     c.calc("sli_ok", "Student loan interest allowed (phase-out on MAGI; none MFS)",
            "IF({status}=\"MFS\",0,ROUND(MAX(0,MIN({sli},{P:sli_max})*(1-MAX(0,{gross}-{adj_other}"
            "-{PS:sli_phase_start:status})/{PS:sli_phase_range:status})),2))")

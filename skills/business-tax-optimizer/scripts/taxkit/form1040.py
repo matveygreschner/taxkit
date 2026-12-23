@@ -62,6 +62,7 @@ class Return1040:
     net_investment_income: float = 0.0
     withholding: float = 0.0
     estimated_payments: float = 0.0
+    educator_expenses_spouse: float = 0.0  # other spouse's own expenses (MFJ only); last so positional calls still work
 
 
 @dataclass
@@ -99,8 +100,14 @@ def compute_return(r: Return1040) -> Result1040:
     se = self_employment_tax(r.schedule_c_profit, s, y, w2_wages=se_w2, medicare_wages_on_return=r.wages)
     gross = (r.wages + r.taxable_interest + r.ordinary_dividends + r.net_capital_gain + r.schedule_c_profit
              + r.other_income + r.taxable_social_security)
+    # Educator expenses (IRC 62(a)(2)(D)): the cap is per educator, so one spouse's unused cap never covers the other.
+    educator = min(r.educator_expenses, param("educator_max", y))
+    if s == "MFJ":
+        educator += min(r.educator_expenses_spouse, param("educator_max", y))
+    elif r.educator_expenses_spouse:
+        warnings.append("educator_expenses_spouse ignored: it counts only on a joint return (MFJ).")
     other_adj = (se.deduction_half + r.se_health_insurance + r.se_retirement + r.ira_deduction
-                 + min(r.educator_expenses, param("educator_max", y)) + r.alimony_paid + r.other_adjustments)
+                 + educator + r.alimony_paid + r.other_adjustments)
     # Student loan interest (IRC 221): phased out on MAGI figured before this deduction; not allowed MFS.
     sli = min(r.student_loan_interest, param("sli_max", y))
     if sli and s == "MFS":

@@ -141,6 +141,7 @@ def form_1040(ck: Checker, fuzz: int):
         b["net_ltcg_for_rates"] = max(0, lt)
         b["num_seniors"] = rnd.randint(0, 2)
         b["educator_expenses"] = rnd.choice([0, 325, 500])
+        b["educator_expenses_spouse"] = rnd.choice([0, 100, 325, 500])
         s = dict(sch)
         s.update(med=round(rnd.uniform(0, 40_000), 2), salt=round(rnd.uniform(0, 60_000), 2),
                  mort=round(rnd.uniform(0, 50_000), 2), bal=round(rnd.uniform(0, 1_500_000), 2),
@@ -152,7 +153,8 @@ def form_1040(ck: Checker, fuzz: int):
                 qualified_dividends="qdiv", net_capital_gain="netcg", net_ltcg_for_rates="ltcg",
                 schedule_c_profit="schc", se_person_wages="se_w2", other_income="other", taxable_social_security="ss",
                 se_health_insurance="se_health", se_retirement="se_ret", ira_deduction="ira",
-                student_loan_interest="sli", educator_expenses="educator", alimony_paid="alimony",
+                student_loan_interest="sli", educator_expenses="educator",
+                educator_expenses_spouse="educator_sp", alimony_paid="alimony",
                 other_adjustments="other_adj", age65_or_blind_boxes="boxes", num_seniors="seniors",
                 qualified_tips="tips", qualified_overtime="ot", car_loan_interest="car", other_qbi="other_qbi",
                 qualifying_children="kids", other_dependents="others", other_credits="other_cr",

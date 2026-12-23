@@ -94,3 +94,20 @@ def test_worked_joint_return():
 def test_educator_cap_follows_the_year(year, cap):
     r = compute_return(Return1040(year=year, status="S", wages=60_000, educator_expenses=500))
     assert r.agi == 60_000 - cap
+
+
+@pytest.mark.parametrize("year, cap", [(2025, 300), (2026, 350), (2027, 350)])
+@pytest.mark.parametrize("own, spouse", [(500, 500), (500, 0), (0, 500), (700, 100), (100, 700)])
+def test_educator_cap_is_per_spouse_on_a_joint_return(year, cap, own, spouse):
+    r = compute_return(Return1040(year=year, status="MFJ", wages=90_000, educator_expenses=own,
+                                  educator_expenses_spouse=spouse))
+    assert r.agi == 90_000 - min(own, cap) - min(spouse, cap)   # unused cap never moves to the other spouse
+    assert not any("educator" in w for w in r.warnings)
+
+
+@pytest.mark.parametrize("status", ["S", "MFS", "HOH", "QSS"])
+def test_spouse_educator_expenses_ignored_unless_joint(status):
+    r = compute_return(Return1040(year=2027, status=status, wages=60_000, educator_expenses=500,
+                                  educator_expenses_spouse=500))
+    assert r.agi == 60_000 - 350
+    assert any("educator_expenses_spouse" in w for w in r.warnings)
