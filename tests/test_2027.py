@@ -155,3 +155,26 @@ def test_educator_excess_adds_to_other_and_skips_the_spouse_unless_joint():
     r = compute_return(Return1040(year=2027, status="MFS", wages=90_000, educator_expenses=1_200,
                                   educator_expenses_spouse=500, itemized={"other": 2_000}))
     assert r.itemized.other == 2_850                        # 2,000 + (1,200 - 350)
+
+
+def test_educator_excess_does_not_cost_the_non_itemizer_charity_deduction():
+    # AGI 99,650. Itemized: 14,000 + (2,000 - 0.5% x 99,650 = 1,501.75) + 650 = 16,151.75.
+    # That beats 16,100 alone, but not 16,100 + 1,000 of non-itemizer charity.
+    r = compute_return(Return1040(year=2026, status="S", wages=100_000, educator_expenses=1_000,
+                                  itemized={"state_local_taxes": 14_000, "charity_cash_public": 2_000}))
+    assert r.itemized.total == pytest.approx(16_151.75)
+    assert r.deduction_amount == 16_100
+    assert r.taxable_income == 82_550                       # 99,650 - 16,100 - 1,000
+    assert r.total_tax == pytest.approx(12_873)             # 1,240 + 4,560 + 22% x 32,150
+
+
+@pytest.mark.parametrize("salt, deduction, taxable", [
+    (15_000, 16_100, 82_900),    # itemized 15,000 + (2,000 - 500) = 16,500, under 17,100: standard + 1,000
+    (15_600, 16_100, 82_900),    # itemized 17,100, a tie: standard + 1,000
+    (15_700, 17_200, 82_800),    # itemized 17,200 wins, with no non-itemizer charity on top
+])
+def test_itemizing_must_beat_standard_plus_non_itemizer_charity(salt, deduction, taxable):
+    r = compute_return(Return1040(year=2026, status="S", wages=100_000,
+                                  itemized={"state_local_taxes": salt, "charity_cash_public": 2_000}))
+    assert r.deduction_amount == pytest.approx(deduction)
+    assert r.taxable_income == pytest.approx(taxable)

@@ -152,6 +152,9 @@ def form_1040(ck: Checker, fuzz: int):
     # Educator expenses above the cap: itemized from 2026, dropped in 2025, spouse's only on a joint return.
     edu = dict(base, educator_expenses=1_200, educator_expenses_spouse=500)
     cases += [(edu, sch, 2026), (edu, sch, 2025), (dict(edu, status="S"), sch, 2027)]
+    # Itemized 16,151.75 beats the 16,100 standard deduction but not standard plus 1,000 of non-itemizer charity.
+    cases += [(dict(status="S", wages=100_000, educator_expenses=1_000),
+               dict(sch, salt=14_000, mort=0, bal=0, cash_pub=2_000), 2026)]
     fmap = dict(status="status", wages="wages", taxable_interest="interest", ordinary_dividends="odiv",
                 qualified_dividends="qdiv", net_capital_gain="netcg", net_ltcg_for_rates="ltcg",
                 schedule_c_profit="schc", se_person_wages="se_w2", other_income="other", taxable_social_security="ss",

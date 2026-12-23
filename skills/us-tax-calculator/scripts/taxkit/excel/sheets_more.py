@@ -82,7 +82,8 @@ def build_1040(wb, reg):
     c.calc("sec68", "Sec. 68 reduction (2/37, 2026+)", "ROUND({P:itemized_limit_2_37}*2/37*MIN(MAX(0,{item_raw}),"
                                                      "MAX(0,{agi}-{sch1a_base}-{top37})),2)")
     c.calc("item", "Itemized deductions allowed", "{item_raw}-{sec68}")
-    c.calc("use_item", "Itemize? (1 = yes)", "IF({item}>{std},1,0)", "int")
+    c.calc("use_item", "Itemize? (1 = yes)",
+           "IF({item}>{std}+MIN({Sch_A.cash_pub},{PS:nonitemizer_charity:status}),1,0)", "int")
     c.calc("ded", "Deduction used", "IF({use_item}=1,{item},{std})")
     c.calc("nonitem", "Non-itemizer charity (2026+)",
            "IF({use_item}=1,0,MIN({Sch_A.cash_pub},{PS:nonitemizer_charity:status}))")

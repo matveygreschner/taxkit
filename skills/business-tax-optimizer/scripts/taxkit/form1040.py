@@ -128,11 +128,13 @@ def compute_return(r: Return1040) -> Result1040:
                   + ind.car_loan_interest_deduction(r.car_loan_interest, agi, s, y))
     sec68 = section_68_reduction(item.total, agi - sch1a_base, s, y)
     item_allowed = item.total - sec68
-    use_item = item_allowed > std
+    # Only the standard deduction comes with the non-itemizer charity deduction, so it counts on that side.
+    nonitem = min(r.itemized.get("charity_cash_public", 0.0), param("nonitemizer_charity", y, s))
+    use_item = item_allowed > std + nonitem
     ded = item_allowed if use_item else std
     sch1a = sch1a_base
     if not use_item:
-        sch1a += min(r.itemized.get("charity_cash_public", 0.0), param("nonitemizer_charity", y, s))
+        sch1a += nonitem
     elif sec68:
         warnings.append(f"Sec. 68 (2/37) reduced itemized deductions by {sec68:,.2f}.")
     ti_before_qbi = max(0.0, agi - ded - sch1a)
