@@ -43,7 +43,9 @@ def _form_1040(**kw):
     num_seniors, qualified_tips, qualified_overtime, car_loan_interest, other_qbi, qualifying_children,
     other_dependents, other_credits, net_investment_income, withholding, estimated_payments) and
     ``itemized`` = dict of itemized_deductions() arguments (medical_expenses, state_local_taxes,
-    mortgage_interest, mortgage_avg_balance, charity_cash_public, ...)."""
+    mortgage_interest, mortgage_avg_balance, charity_cash_public, other, ...).
+    From 2026 educator expenses above the cap are added to itemized ``other`` for you: enter the full amount in
+    educator_expenses and do not repeat the excess in ``other``, or it counts twice."""
     return compute_return(Return1040(**kw))
 
 

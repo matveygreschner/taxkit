@@ -45,7 +45,8 @@ def build_1040(wb, reg):
     c.inp("se_ret", "Self-employed retirement (SEP/Keogh)", 0, note="Retirement sheet")
     c.inp("ira", "Deductible IRA contribution", 0, note="Retirement sheet")
     c.inp("sli", "Student loan interest (max $2,500)", 0)
-    c.inp("educator", "Educator expenses", 0, note="Capped at $300 for 2025, $350 for 2026 and 2027")
+    c.inp("educator", "Educator expenses", 0, note="Enter the full amount. Capped at $300 for 2025, $350 for 2026 and 2027; "
+          "from 2026 the rest goes to Sch_A by itself")
     c.inp("educator_sp", "  Other spouse's educator expenses (MFJ only)", 0,
           note="If both spouses are educators. Each has their own cap; ignored unless MFJ")
     c.inp("alimony", "Alimony paid (pre-2019 decree)", 0)
@@ -176,9 +177,13 @@ def build_sch_a(wb, reg):
     c.inp("gamb_l", "Gambling losses", 0)
     c.inp("gamb_w", "Gambling winnings (reported as income)", 0)
     c.calc("gamb_d", "Gambling loss deduction (90% in 2026)", "ROUND(MIN({gamb_l}*{P:gambling_loss_pct},{gamb_w}),2)")
-    c.inp("other_i", "Other itemized (IRD estate tax, claim of right...)", 0)
+    c.calc("educ_x", "Educator expenses above the cap (2026 and later)",
+           "{P:educator_excess_itemized}*(MAX(0,{Form_1040.educator}-{P:educator_max})"
+           "+IF({status}=\"MFJ\",MAX(0,{Form_1040.educator_sp}-{P:educator_max}),0))")
+    c.inp("other_i", "Other itemized (IRD estate tax, claim of right...)", 0,
+          note="Leave out educator expenses above the cap: the line above already counts them")
     c.calc("total", "TOTAL ITEMIZED DEDUCTIONS",
-           "{med_d}+{salt_d}+{mort_d}+{inv_d}+{ch_d}+{casualty}+{gamb_d}+{other_i}", total=True)
+           "{med_d}+{salt_d}+{mort_d}+{inv_d}+{ch_d}+{casualty}+{gamb_d}+{educ_x}+{other_i}", total=True)
     c.calc("std_cmp", "Standard deduction (for comparison)", "{Form_1040.std}")
     return c
 

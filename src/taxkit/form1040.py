@@ -102,8 +102,10 @@ def compute_return(r: Return1040) -> Result1040:
              + r.other_income + r.taxable_social_security)
     # Educator expenses (IRC 62(a)(2)(D)): the cap is per educator, so one spouse's unused cap never covers the other.
     educator = min(r.educator_expenses, param("educator_max", y))
+    educator_total = r.educator_expenses
     if s == "MFJ":
         educator += min(r.educator_expenses_spouse, param("educator_max", y))
+        educator_total += r.educator_expenses_spouse
     elif r.educator_expenses_spouse:
         warnings.append("educator_expenses_spouse ignored: it counts only on a joint return (MFJ).")
     other_adj = (se.deduction_half + r.se_health_insurance + r.se_retirement + r.ira_deduction
@@ -118,7 +120,9 @@ def compute_return(r: Return1040) -> Result1040:
     adj = other_adj + sli
     agi = gross - adj
     std = ind.standard_deduction(s, y, r.age65_or_blind_boxes)
-    item = itemized_deductions(agi, s, y, **r.itemized)
+    # From 2026 educator expenses above the cap are itemized, with no 2% floor (IRC 67(b)(13)).
+    educator_excess = (educator_total - educator) * param("educator_excess_itemized", y)
+    item = itemized_deductions(agi, s, y, **{**r.itemized, "other": r.itemized.get("other", 0.0) + educator_excess})
     sch1a_base = (ind.senior_deduction(r.num_seniors, agi, s, y) + ind.tips_deduction(r.qualified_tips, agi, s, y)
                   + ind.overtime_deduction(r.qualified_overtime, agi, s, y)
                   + ind.car_loan_interest_deduction(r.car_loan_interest, agi, s, y))

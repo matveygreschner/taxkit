@@ -147,9 +147,10 @@
   "gamb_l": "$C$35",
   "gamb_w": "$C$36",
   "gamb_d": "$C$37",
-  "other_i": "$C$38",
-  "total": "$C$39",
-  "std_cmp": "$C$40"
+  "educ_x": "$C$38",
+  "other_i": "$C$39",
+  "total": "$C$40",
+  "std_cmp": "$C$41"
  },
  "Payroll_SE": {
   "status": "$C$4",

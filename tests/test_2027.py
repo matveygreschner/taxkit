@@ -111,3 +111,47 @@ def test_spouse_educator_expenses_ignored_unless_joint(status):
                                   educator_expenses_spouse=500))
     assert r.agi == 60_000 - 350
     assert any("educator_expenses_spouse" in w for w in r.warnings)
+
+
+def test_educator_excess_is_itemized_from_2026():
+    itemized = {"mortgage_interest": 40_000, "mortgage_avg_balance": 400_000}
+    r = compute_return(Return1040(year=2026, status="MFJ", wages=150_000, educator_expenses=1_200,
+                                  educator_expenses_spouse=500, itemized=itemized))
+    assert r.agi == 149_300                                 # 150,000 - 350 - 350
+    assert r.itemized.other == 1_000                        # (1,200 - 350) + (500 - 350)
+    assert r.deduction_amount == 41_000                     # beats the 32,200 standard deduction
+    assert r.taxable_income == 108_300
+    # 10% x 24,800 + 12% x 76,000 + 22% x 7,500 = 2,480 + 9,120 + 1,650
+    assert r.income_tax == pytest.approx(13_250)
+    assert r.total_tax == pytest.approx(13_250)             # nothing adds the excess back; AMT is not modeled
+    assert "other" not in itemized                          # the caller's dict is left alone
+
+
+def test_educator_excess_stays_nondeductible_in_2025():
+    r = compute_return(Return1040(year=2025, status="MFJ", wages=150_000, educator_expenses=1_200,
+                                  educator_expenses_spouse=500,
+                                  itemized={"mortgage_interest": 40_000, "mortgage_avg_balance": 400_000}))
+    assert r.agi == 149_400                                 # 150,000 - 300 - 300
+    assert r.deduction_amount == 40_000
+
+
+def test_educator_excess_does_not_beat_a_larger_standard_deduction():
+    r = compute_return(Return1040(year=2026, status="MFJ", wages=150_000, educator_expenses=1_200,
+                                  educator_expenses_spouse=500))
+    assert r.itemized.total == 1_000
+    assert r.deduction_amount == 32_200
+    assert r.taxable_income == 117_100                      # 149,300 - 32,200
+
+
+def test_educator_excess_alone_can_itemize_and_takes_the_2_37_limit():
+    # AGI 677,600 is 37,000 above the 640,600 start of the 37% bracket, so all 18,500 is cut by 2/37 = 1,000.
+    r = compute_return(Return1040(year=2026, status="S", wages=677_950, educator_expenses=18_850))
+    assert r.agi == 677_600
+    assert r.itemized.total == 18_500
+    assert r.deduction_amount == pytest.approx(17_500)      # still above the 16,100 standard deduction
+
+
+def test_educator_excess_adds_to_other_and_skips_the_spouse_unless_joint():
+    r = compute_return(Return1040(year=2027, status="MFS", wages=90_000, educator_expenses=1_200,
+                                  educator_expenses_spouse=500, itemized={"other": 2_000}))
+    assert r.itemized.other == 2_850                        # 2,000 + (1,200 - 350)

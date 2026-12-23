@@ -149,6 +149,9 @@ def form_1040(ck: Checker, fuzz: int):
                  cash_pub=round(rnd.uniform(0, 30_000), 2), prop_pub=round(rnd.uniform(0, 20_000), 2),
                  gamb_l=round(rnd.uniform(0, 10_000), 2), gamb_w=round(rnd.uniform(0, 10_000), 2))
         cases.append((b, s, rnd.choice([2025, 2026, 2027])))
+    # Educator expenses above the cap: itemized from 2026, dropped in 2025, spouse's only on a joint return.
+    edu = dict(base, educator_expenses=1_200, educator_expenses_spouse=500)
+    cases += [(edu, sch, 2026), (edu, sch, 2025), (dict(edu, status="S"), sch, 2027)]
     fmap = dict(status="status", wages="wages", taxable_interest="interest", ordinary_dividends="odiv",
                 qualified_dividends="qdiv", net_capital_gain="netcg", net_ltcg_for_rates="ltcg",
                 schedule_c_profit="schc", se_person_wages="se_w2", other_income="other", taxable_social_security="ss",
