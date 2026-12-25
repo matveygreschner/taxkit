@@ -4,7 +4,7 @@ Generated from `taxkit/business/bparams.py`.
 
 | Key | Description | 2025 | 2026 | Source |
 |---|---|---|---|---|
-| `gross_receipts_test` | Sec. 448(c) small business gross receipts test (3-yr average) | $31,000,000 | $32,000,000 | Rev. Proc. 2024-40 sec. 3.32; Rev. Proc. 2025-32 |
+| `gross_receipts_test` | Sec. 448(c) small business gross receipts test (3-yr average) | $31,000,000 | $32,000,000 | Rev. Proc. 2024-40 sec. 2.31; Rev. Proc. 2025-32 sec. 4.30 |
 | `interest_limit_pct` | Sec. 163(j) limit as % of adjusted taxable income | 30.00% | 30.00% | IRC 163(j)(1) |
 | `rd_asc_rate` | Research credit - alternative simplified credit rate | 14.00% | 14.00% | IRC 41(c)(4) |
 | `rd_asc_startup_rate` | ASC rate if no QREs in any of the 3 prior years | 6.00% | 6.00% | IRC 41(c)(4)(B) |
@@ -24,7 +24,7 @@ Generated from `taxkit/business/bparams.py`.
 | `employer_contrib_credit_per_ee` | SECURE 2.0 employer contribution credit per employee (max) | $1,000 | $1,000 | IRC 45E(f) |
 | `de_minimis_no_afs` | De minimis safe harbor per item - no AFS | $2,500 | $2,500 | Reg. 1.263(a)-1(f) |
 | `de_minimis_afs` | De minimis safe harbor per item - with AFS | $5,000 | $5,000 | Reg. 1.263(a)-1(f) |
-| `bonus_pre_jan20_2025` | Bonus % for property acquired before 1/20/2025, placed in service 2025 | 40.00% | 20.00% | IRC 168(k)(8) |
+| `bonus_pre_jan20_2025` | Bonus % for property acquired before 1/20/2025, placed in service 2025 | 40.00% | 20.00% | IRC 168(k)(6)(A) as in effect before P.L. 119-21 |
 | `sec179_suv_cap` | Sec. 179 cap for heavy SUVs (6,001-14,000 lbs) | $31,300 | $32,000 | IRC 179(b)(5); Rev. Proc. 2025-32 |
 | `plan_credit_rate_small` | Sec. 45E startup credit rate, <= 50 employees (51-100: 50%) | 100.00% | 100.00% | IRC 45E(e)(4) |
 | `nhce_credit_per` | Sec. 45E startup credit: $ per eligible NHCE | $250 | $250 | IRC 45E(b)(1) |
