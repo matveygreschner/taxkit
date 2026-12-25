@@ -221,7 +221,7 @@ def build_macrs(wb, reg: Registry):
                 ws.cell(r, 3 + i, pcts[i - 1] / 100.0).number_format = "0.000%"
             r += 1
     reg.cells.setdefault("MACRS_Tables", {})["_last"] = str(r - 1)
-    ws.cell(r + 1, 1, "Source: IRS Pub. 946 Tables A-1 to A-5 (3/5/7-yr and all half-year); other mid-quarter "
-                      "columns generated with the same 200%/150% DB-to-SL method.").font = F_NOTE
+    ws.cell(r + 1, 1, "Source: IRS Pub. 946 Tables A-1 (half-year) and A-2 to A-5 (mid-quarter), "
+                      "all six recovery classes.").font = F_NOTE
     ws.freeze_panes = "D2"
     return ws

@@ -216,3 +216,46 @@ class TestCodexRegressions:
     def test_extra_1040_reserved(self):
         with pytest.raises(ValueError):
             compare_entities(100_000, 40_000, extra_1040={"wages": 50_000})
+
+
+class TestOwnerLevelFigures:
+    """Owner-level numbers that have to agree across the entity comparison and the scanner."""
+
+    def test_c_corp_loss_year_cash(self):
+        # 50,000 of profit against an 80,000 salary: the corporation loses 36,120 and the owner funds it,
+        # so cash is profit less total tax, the same as for the other entity types.
+        res = {x.entity: x for x in compare_entities(50_000, 80_000, "MFJ", 2025)}
+        corp = res["c_corp"]
+        assert corp.retained_in_entity == pytest.approx(-36_120)
+        assert corp.after_tax_cash_to_owner == pytest.approx(32_417)
+        assert corp.after_tax_cash_to_owner == pytest.approx(50_000 - corp.total_tax)
+        assert corp.after_tax_cash_to_owner < res["s_corp"].after_tax_cash_to_owner
+
+    def test_c_corp_profit_year_cash_unchanged(self):
+        # Retained profit is not cash to the owner: wages after FICA, plus the dividend, less the owner's tax.
+        corp = compare_entities(420_000, 90_000, "MFJ", 2026, c_corp_distribution_pct=0.5, entities=["c_corp"])[0]
+        assert corp.retained_in_entity > 0
+        assert corp.after_tax_cash_to_owner == pytest.approx(
+            corp.owner_wages - corp.owner_payroll_withheld + corp.distributed - corp.owner_federal_tax)
+
+    def test_retirement_plan_uses_earned_income_net_of_half_se_tax(self):
+        # Sole proprietor, 100,000 profit: earned income is 100,000 less 7,064.77 (half of SE tax) = 92,935.23.
+        # Owner maximum = 24,500 deferral + 20% x 92,935.23 = 43,087.05.
+        p = CompanyProfile(entity_type="sole_prop", net_income_before_owner_pay=100_000, owner_filing_status="S",
+                           year=2026)
+        o = next(o for o in scan(p) if o.id == "retirement_plan")
+        assert o.detail["max_owner_contribution"] == pytest.approx(43_087.05, abs=0.01)
+
+    @pytest.mark.parametrize("entity,qbi", [
+        ("sole_prop", 284_543.77),      # 300,000 less 15,456.23, the deductible half of SE tax
+        ("partnership", 184_543.77),    # also less the 100,000 guaranteed payment
+        ("s_corp", 192_350.00),         # 300,000 less the 100,000 salary and 7,650 employer payroll tax
+    ])
+    def test_qbi_check_uses_the_same_qbi_as_the_entity_comparison(self, entity, qbi):
+        p = CompanyProfile(entity_type=entity, net_income_before_owner_pay=300_000, owner_salary=100_000,
+                           owner_filing_status="S", year=2026)
+        o = next(o for o in scan(p) if o.id == "qbi_planning")
+        assert o.detail["qbi"] == pytest.approx(qbi, abs=0.01)
+        if entity != "partnership":
+            same = compare_entities(300_000, 100_000, "S", 2026, entities=[entity])[0]
+            assert o.detail["deduction"] == pytest.approx(same.qbi_deduction, abs=0.01)

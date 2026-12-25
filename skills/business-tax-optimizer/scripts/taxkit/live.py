@@ -101,8 +101,20 @@ def sec_tax_profile(facts: List[dict], company: str = "", source: str = "SEC XBR
     """
     if not isinstance(facts, list):
         raise ValueError("facts must be a list of XBRL fact rows")
+
+    def annual(f) -> bool:   # the same ~1 year test _pick applies to duration facts
+        import datetime
+        try:
+            s = datetime.date.fromisoformat(f["start_date"])
+            e = datetime.date.fromisoformat(f["end_date"])
+        except (KeyError, TypeError, ValueError):
+            return False
+        return 350 <= (e - s).days <= 380
+
+    # Fiscal years come from annual tax-expense facts only; a quarterly fact must not open a year.
     ends = sorted({f.get("end_date") for f in facts if f.get("concept") in CONCEPTS["tax"]
-                   and not (f.get("axises") or f.get("axes")) and f.get("start_date")}, reverse=True)
+                   and not (f.get("axises") or f.get("axes")) and f.get("start_date") and annual(f)},
+                  reverse=True)
     years = []
     for end in ends:
         g = {k: _pick(facts, names, end, k in DURATION) for k, names in CONCEPTS.items()}

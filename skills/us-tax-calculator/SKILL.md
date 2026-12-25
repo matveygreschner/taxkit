@@ -54,6 +54,7 @@ an argument name says otherwise.
    - full return → `form_1040`
    - gains → `net_capital_gains`, `sale`, `amount_realized`, `adjusted_basis`
    - depreciation → `personal_property_schedule`, `real_property_depreciation`, `sec179_allowed`
+     (ADS: `ads_table`, or the `ads_method` / `ads_life` arguments)
    - entities → `owner_reporting` (entity codes `sole_prop`, `partnership`, `s_corp`, `c_corp`),
      `c_corp_tax`; **whether a partnership / S corp distribution or loss is taxable or allowed →
      `basis_rollforward`** (contributions, income, distributions, then losses, with suspended losses)

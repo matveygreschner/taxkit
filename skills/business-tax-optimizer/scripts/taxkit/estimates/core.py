@@ -63,8 +63,13 @@ def _prior_year_tax(prior: dict, status: str, notes: list) -> float:
 
 def safe_harbor(current_tax: float, withholding: float, status: str, year: int = 2026,
                 prior_year: Optional[dict] = None, citizen_or_resident: bool = True,
-                farmer_fisherman: bool = False, filed_and_paid_by_jan31: bool = False) -> SafeHarborResult:
+                farmer_fisherman: bool = False, filed_and_paid_by_jan31: bool = False,
+                filed_and_paid_by_mar1: bool = False) -> SafeHarborResult:
     """Required annual payment under IRC 6654(d) and the four installments, with the 6654(e) exceptions.
+
+    ``filed_and_paid_by_jan31`` excuses the last installment for everyone except farmers and fishermen
+    (IRC 6654(h)); for them the date is March 1, so pass ``filed_and_paid_by_mar1`` instead
+    (IRC 6654(i)(1)(D)).
 
     ``current_tax`` is the Form 2210 line 4 amount (total tax less refundable credits).
     ``prior_year`` = {"tax", "agi", "status", "full_12_months": True, "spouse_separate_tax", "own_separate_tax"}
@@ -112,6 +117,9 @@ def safe_harbor(current_tax: float, withholding: float, status: str, year: int =
                          for i, dd in enumerate(dates)]
     if filed_and_paid_by_jan31 and not farmer_fisherman:
         base.installments[-1]["excused"] = "IRC 6654(h): return filed and tax paid by January 31"
+    if filed_and_paid_by_mar1 and farmer_fisherman:
+        base.installments[-1]["excused"] = ("IRC 6654(i)(1)(D): farmer or fisherman filed the return and paid "
+                                            "the tax by March 1")
     return base
 
 

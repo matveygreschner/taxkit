@@ -8,7 +8,7 @@ Run `python scripts/estimate.py <command> '<json>'`. Arguments not listed as req
 
 Required annual payment under IRC 6654(d) and the four installments, with the 6654(e) exceptions.
 
-Args: `current_tax`=**required**, `withholding`=**required**, `status`=**required**, `year`=2026, `prior_year`=None, `citizen_or_resident`=True, `farmer_fisherman`=False, `filed_and_paid_by_jan31`=False
+Args: `current_tax`=**required**, `withholding`=**required**, `status`=**required**, `year`=2026, `prior_year`=None, `citizen_or_resident`=True, `farmer_fisherman`=False, `filed_and_paid_by_jan31`=False, `filed_and_paid_by_mar1`=False
 
 ### `underpayment_penalty`
 
@@ -96,7 +96,7 @@ Args: `net_investment_income`=**required**, `magi`=**required**, `status`="S", `
 
 ### `traditional_ira_deduction`
 
-Deductible traditional IRA contribution. Phase-out applies if the taxpayer is covered, or (MFJ) only the spouse is covered. A partially phased-out deduction is rounded up to $10 with a $200 minimum.
+Deductible traditional IRA contribution. Phase-out applies if the taxpayer is covered, or only the spouse is covered and the return is MFJ (the higher spousal range) or MFS ($0 to $10,000). An MFS filer who lived apart from the spouse all year is not treated as married for this limit (IRC 219(g)(4)): pass ``status="S"``. A partially phased-out deduction is rounded up to $10 with a $200 minimum.
 
 Args: `contribution`=**required**, `magi`=**required**, `status`=**required**, `covered_by_plan`=**required**, `spouse_covered`=False, `compensation`=1000000000000.0, `age`=30, `year`=2026
 

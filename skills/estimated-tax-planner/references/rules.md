@@ -9,12 +9,14 @@ The prior-year option is available only if the prior year was a full 12-month ta
 
 Each installment is **25%** of that amount, due Apr 15, Jun 15, Sep 15 and Jan 15.
 
-**Farmers and fishermen** (§6654(i)): 66⅔%, a single installment due Jan 15, and no 110% rule.
+**Farmers and fishermen** (§6654(i)): 66⅔%, a single installment due Jan 15, and no 110% rule. No penalty at
+all if the return is filed and the tax is paid by **March 1** (§6654(i)(1)(D)): pass `filed_and_paid_by_mar1`.
 
 ## Exceptions
 - **§6654(e)(1):** no penalty if the tax shown less withholding is **under $1,000**.
 - **§6654(e)(2):** no penalty if the prior year was 12 months, the taxpayer was a U.S. citizen or resident for the whole year, and had **zero** tax liability.
-- **§6654(h):** no penalty for the 4th installment if the return is filed and the tax is paid by **January 31**.
+- **§6654(h):** no penalty for the 4th installment if the return is filed and the tax is paid by **January 31**
+  (`filed_and_paid_by_jan31`). For farmers and fishermen the date is March 1 (`filed_and_paid_by_mar1`).
 - **§6654(e)(3):** waivers for casualty, disaster or reasonable cause, and for retirees. These are decided by the IRS and not modeled.
 
 ## Filing status changes (Form 2210 instructions)

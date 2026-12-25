@@ -122,7 +122,8 @@ def compare_entities(profit_before_owner_pay: float, owner_salary: float = 0.0, 
                                  False, extra)
             owner_state = state_rate * max(0.0, r.agi)
             total = er_fica + ee_fica + corp_tax + corp_state + r.total_tax + owner_state
-            cash = wages - ee_fica + div - r.total_tax - owner_state + other_income
+            # A corporate loss is funded by the owner, so it reduces cash; retained profit is not cash.
+            cash = wages - ee_fica + div + min(0.0, after - div) - r.total_tax - owner_state + other_income
             out.append(EntityResult(e, wages, er_fica, round(corp_tax, 2), round(corp_state, 2), r.total_tax,
                                     ee_fica, round(owner_state, 2), 0.0, round(div, 2), round(after - div, 2),
                                     round(total, 2), round(cash, 2),

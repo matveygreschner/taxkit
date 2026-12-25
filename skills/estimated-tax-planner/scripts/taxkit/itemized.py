@@ -136,12 +136,16 @@ def itemized_deductions(
     gambling_winnings: float = 0.0,
     other: float = 0.0,
     magi: float | None = None,
+    mortgage_grandfathered: bool = False,
 ) -> ItemizedResult:
+    """Schedule A total. ``mortgage_grandfathered=True`` applies the $1,000,000 ($500,000 MFS) limit
+    for acquisition debt incurred on or before December 15, 2017 instead of $750,000 / $375,000."""
     magi = agi if magi is None else magi
     return ItemizedResult(
         medical=medical_deduction(medical_expenses, agi, year),
         salt=salt_deduction(state_local_taxes, magi, status, year),
-        mortgage_interest=mortgage_interest_deduction(mortgage_interest, mortgage_avg_balance, status, year),
+        mortgage_interest=mortgage_interest_deduction(mortgage_interest, mortgage_avg_balance, status, year,
+                                                      grandfathered=mortgage_grandfathered),
         investment_interest=investment_interest_deduction(investment_interest, net_investment_income)[0],
         charity=charitable_deduction(agi, charity_cash_public, charity_property_public,
                                      charity_cash_private, charity_property_private, year).deduction,

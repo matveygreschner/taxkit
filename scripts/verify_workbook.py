@@ -117,7 +117,18 @@ def form_1040(ck: Checker, fuzz: int):
                 qualifying_children=2)
     sch = dict(med=0, salt=18_000, mort=14_000, bal=400_000, inv_int=0, nii=0, cash_pub=3_000, prop_pub=0,
                cash_priv=0, prop_priv=0, casualty=0, gamb_l=0, gamb_w=0, other_i=0)
-    cases = [(base, sch, 2026)]
+    none = {k: 0 for k in sch}
+    big = dict(none, salt=60_000, mort=30_000, bal=500_000, cash_pub=40_000)
+    cases = [(base, sch, 2026),
+             # other nonrefundable credits come before the child tax credit
+             (dict(status="S", wages=50_000, qualifying_children=2, other_credits=1_500), none, 2026),
+             (dict(status="HOH", wages=38_000, qualifying_children=1, other_dependents=1, other_credits=5_000), none, 2025),
+             # 2/37 limit measured after the QBI deduction (which is figured without the limit)
+             (dict(status="S", wages=300_000, se_person_wages=300_000, schedule_c_profit=400_000), big, 2026),
+             (dict(status="MFJ", schedule_c_profit=1_200_000, qualified_dividends=20_000, ordinary_dividends=20_000),
+              big, 2026),
+             (dict(status="S", wages=900_000, other_qbi=150_000), big, 2026)]
+    rnd_cr = random.Random(13)   # separate stream so the cases below keep their existing inputs
     for _ in range(fuzz):
         st = rnd.choice(["S", "MFJ", "MFS", "HOH"])
         b = dict(status=st, wages=round(rnd.uniform(0, 400_000), 2), taxable_interest=round(rnd.uniform(0, 20_000), 2),
@@ -142,6 +153,7 @@ def form_1040(ck: Checker, fuzz: int):
         b["num_seniors"] = rnd.randint(0, 2)
         b["educator_expenses"] = rnd.choice([0, 325, 500])
         b["educator_expenses_spouse"] = rnd.choice([0, 100, 325, 500])
+        b["other_credits"] = round(rnd_cr.choice([0, rnd_cr.uniform(0, 6_000)]), 2)
         s = dict(sch)
         s.update(med=round(rnd.uniform(0, 40_000), 2), salt=round(rnd.uniform(0, 60_000), 2),
                  mort=round(rnd.uniform(0, 50_000), 2), bal=round(rnd.uniform(0, 1_500_000), 2),
@@ -152,6 +164,9 @@ def form_1040(ck: Checker, fuzz: int):
     # Educator expenses above the cap: itemized from 2026, dropped in 2025, spouse's only on a joint return.
     edu = dict(base, educator_expenses=1_200, educator_expenses_spouse=500)
     cases += [(edu, sch, 2026), (edu, sch, 2025), (dict(edu, status="S"), sch, 2027)]
+    # The amount above the cap is itemized before the QBI deduction and the 2/37 limit are figured.
+    cases += [(dict(status="MFJ", schedule_c_profit=1_200_000, educator_expenses=1_200, educator_expenses_spouse=500,
+                    other_credits=1_500), big, 2027)]
     # Itemized 16,151.75 beats the 16,100 standard deduction but not standard plus 1,000 of non-itemizer charity.
     cases += [(dict(status="S", wages=100_000, educator_expenses=1_000),
                dict(sch, salt=14_000, mort=0, bal=0, cash_pub=2_000), 2026)]
@@ -209,7 +224,8 @@ def std_credits(ck):
         ck.check(f"Std {st}", {**year(y), (S, "status"): st, (S, "boxes"): boxes, (S, "is_dep"): dep_,
                                (S, "earned"): earned, (S, "mfs_item"): mfs_item}, {(S, "std"): exp})
     for e, u, pti, pst, y in [(0, 10_000, 200_000, "MFJ", 2026), (3_000, 6_000, 600_000, "S", 2025), (0, 20_000, 520_000, "S", 2027),
-                              (20_000, 1_000, 90_000, "HOH", 2026)]:
+                              (20_000, 1_000, 90_000, "HOH", 2026), (20_000, 10_000, 0, "S", 2026),
+                              (0, 30_000, 0, "S", 2026)]:
         k = ind.kiddie_tax(e, u, pti, pst, y)
         ck.check("Kiddie", {**year(y), (S, "k_earned"): e, (S, "k_unearned"): u, (S, "p_ti"): pti, (S, "p_status"): pst},
                  {(S, "k_total"): k.total_child_tax, (S, "k_nui"): k.net_unearned_income})
@@ -267,6 +283,23 @@ def entities(ck):
                     (E, f"fica_{code}"): r.subject_to_fica, (E, f"set_{code}"): r.subject_to_se_tax,
                     (E, f"biz_{code}"): r.business_income})
     ck.check("Jordan", {}, exp)
+    for ni, pay_, dist, pct, gp, basis_ok in [(-55_000, 100_000, 40_000, 0.5, "Yes", "No"),
+                                              (-300_000, 50_000, 0, 1.0, "Yes", "Yes"),
+                                              (30_000, 20_000, 50_000, 0.5, "No", "No"),
+                                              (80_000, 0, 10_000, 0.25, "Yes", "No")]:
+        exp = {}
+        for code, entity in (("sp", "sole_prop"), ("pt", "partnership"), ("sc", "s_corp"), ("cc", "c_corp")):
+            r = ent.owner_reporting(entity, ni, pay_, dist, pct, gp == "Yes", basis_ok == "Yes")
+            exp.update({(E, f"biz_{code}"): r.business_income, (E, f"free_{code}"): r.tax_free_distribution,
+                        (E, f"gain_{code}"): r.taxable_distribution, (E, f"susp_{code}"): r.suspended_loss,
+                        (E, f"set_{code}"): r.subject_to_se_tax})
+        ck.check(f"Owner reporting basis={basis_ok} gp={gp}", {(E, "ni"): ni, (E, "pay"): pay_, (E, "dist"): dist,
+                                                              (E, "pct"): pct, (E, "gp"): gp, (E, "basis_ok"): basis_ok}, exp)
+    for dt_inc, dt_rate in [(100_000, 0.238), (-100_000, 0.37), (0, 0.15)]:
+        d = ent.double_tax_burden(dt_inc, dt_rate, 2026)
+        ck.check("Double tax", {**year(2026), (E, "dt_inc"): dt_inc, (E, "dt_rate"): dt_rate},
+                 {(E, "dt_corp"): d["corporate_tax"], (E, "dt_div"): d["dividend"], (E, "dt_sh"): d["shareholder_tax"],
+                  (E, "dt_total"): d["total_tax"], (E, "dt_eff"): d["effective_rate"]})
     for gi, d, dr, own, cc, nol, y in [(500_000, 350_000, 0, 0, 0, 0, 2026), (400_000, 300_000, 200_000, 0.10, 20_000, 50_000, 2026),
                                        (100_000, 200_000, 100_000, 0.30, 0, 0, 2025), (50_000, 30_000, 100_000, 0.85, 5_000, 0, 2025)]:
         for m in ("simplified", "law"):
@@ -353,7 +386,7 @@ def losses(ck):
         r = los.casualty_loss(100_000, 110_000, 20_000, 60_000, agi, pers == "Yes", dest == "Yes", qd == "Yes")
         ck.check("Casualty", {(L, "cl_pers"): pers, (L, "cl_dest"): dest, (L, "cl_qd"): qd, (L, "cl_agi"): agi},
                  {(L, "cl_ded"): r.deductible})
-    for st in ("HOH", "MFJ"):
+    for st in ("HOH", "MFJ", "QSS"):
         r = los.excess_business_loss(320_000, 700_000, st, 2026)
         ck.check("EBL", {**year(2026), (L, "eb_status"): st}, {(L, "eb_allow"): r.allowed, (L, "eb_nol"): r.disallowed_to_nol})
     ck.check("NOL", {}, {(L, "n_nol"): 34_000, (L, "na_ded"): los.apply_nol(48_400, 34_000).nol_deduction})
@@ -374,7 +407,9 @@ def retirement(ck):
                                                ("MFJ", 8_600, 100_000, 55, 140_000, "Yes", "No", 2026),
                                                ("MFJ", 7_000, 100_000, 40, 240_000, "No", "Yes", 2025),
                                                ("S", 7_500, 3_500, 30, 50_000, "No", "No", 2026),
-                                               ("MFS", 7_500, 50_000, 30, 4_000, "Yes", "No", 2026)]:
+                                               ("MFS", 7_500, 50_000, 30, 4_000, "Yes", "No", 2026),
+                                               ("MFS", 7_500, 50_000, 30, 5_000, "No", "Yes", 2026),
+                                               ("MFS", 7_000, 50_000, 30, 12_000, "No", "Yes", 2025)]:
         d = ret.traditional_ira_deduction(c, magi, st, cov == "Yes", sp == "Yes", comp, age, y)
         roth = ret.roth_contribution_limit(magi, st, comp, age, y)
         ck.check(f"IRA {st} {magi}", {**year(y), (R, "status"): st, (R, "contrib"): c, (R, "comp"): comp, (R, "age"): age,
