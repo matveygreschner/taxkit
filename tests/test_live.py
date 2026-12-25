@@ -35,6 +35,14 @@ def test_flags_rate_gap_and_valuation_allowance(prof):
     assert any("Valuation allowance moved +2,294,000,000" in o for o in prof.observations)
 
 
+def test_quarterly_fact_does_not_open_a_fiscal_year():
+    # An annual 2025 fact plus a first-quarter 2026 fact: only the annual period is a year.
+    facts = [{"concept": "IncomeTaxExpenseBenefit", "value": 100, "start_date": "2025-01-01", "end_date": "2025-12-31"},
+             {"concept": "IncomeTaxExpenseBenefit", "value": 30, "start_date": "2026-01-01", "end_date": "2026-03-31"}]
+    years = sec_tax_profile(facts, "Sample Co.").years
+    assert [(y.fiscal_year_end, y.income_tax_expense) for y in years] == [("2025-12-31", 100.0)]
+
+
 def test_api_command():
     out = api.run("sec_tax_profile", {"facts": FIX["facts"], "company": "Apple Inc."})
     assert out["result"]["years"][0]["income_tax_expense"] == 27_062_000_000

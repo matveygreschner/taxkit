@@ -91,6 +91,20 @@ class TestSafeHarbor:
         pen = underpayment_penalty(r.installments, PAYS, 12_000, 2025)
         assert pen.rows[3].penalty == 0 and pen.total_penalty == pytest.approx(110.63 - 40.44)
 
+    def test_farmer_march_1_excuses_the_single_installment(self):
+        # IRC 6654(i)(1)(D): for a farmer or fisherman the filing date that excuses the installment is March 1.
+        late = safe_harbor(90_000, 0, "S", 2025, farmer_fisherman=True)
+        assert late.installments == [{"due": "2026-01-15", "required": 60_000.0, "cumulative": 60_000.0}]
+        assert underpayment_penalty(late.installments, [], 0, 2025).total_penalty > 0
+        r = safe_harbor(90_000, 0, "S", 2025, farmer_fisherman=True, filed_and_paid_by_mar1=True)
+        assert r.installments[0]["excused"].startswith("IRC 6654(i)(1)(D)")
+        assert underpayment_penalty(r.installments, [], 0, 2025).total_penalty == 0
+        # January 31 is not the farmer date, and March 1 is not the date for anyone else.
+        r = safe_harbor(90_000, 0, "S", 2025, farmer_fisherman=True, filed_and_paid_by_jan31=True)
+        assert "excused" not in r.installments[0]
+        r = safe_harbor(90_000, 0, "S", 2025, filed_and_paid_by_mar1=True)
+        assert not any("excused" in i for i in r.installments)
+
 
 # ---------------------------------------------------------------- penalty ---
 class TestPenaltyLedger:

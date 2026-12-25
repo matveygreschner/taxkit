@@ -17,9 +17,22 @@ class OwnerReporting:
     business_income: float = 0.0       # Schedule C (sole prop) or K-1 ordinary income/loss
     dividends: float = 0.0
     tax_free_distribution: float = 0.0
+    taxable_distribution: float = 0.0  # distribution in excess of basis (gain)
+    suspended_loss: float = 0.0        # flow-through loss not allowed for lack of basis
     subject_to_fica: float = 0.0
     subject_to_se_tax: float = 0.0
     notes: List[str] = field(default_factory=list)
+
+
+def _apply_zero_basis(r: OwnerReporting, distributions: float, cites: str) -> None:
+    """Zero outside basis: the loss is suspended; income raises basis first; a distribution beyond that is gain."""
+    income = max(0.0, r.business_income)
+    r.suspended_loss = max(0.0, -r.business_income)
+    r.business_income = income
+    r.taxable_distribution = max(0.0, distributions - income)
+    r.tax_free_distribution = min(distributions, income)
+    r.notes.append(f"No basis: the loss is suspended and the distribution beyond basis is gain (IRC {cites}). "
+                   "Use basis_rollforward when basis is positive but limited.")
 
 
 def owner_reporting(
@@ -39,6 +52,10 @@ def owner_reporting(
       tax-free to the extent of basis.
     * Partnership: owner pay is a guaranteed payment (SE tax); K-1 share of income/loss;
       distributions tax-free to the extent of basis.
+
+    ``has_basis=False`` means the owner starts the year with no basis: a flow-through loss is
+    suspended (``suspended_loss``), the year's income share comes first, and any distribution
+    beyond it is gain (``taxable_distribution``). The amount subject to SE tax is never negative.
     """
     if entity not in ENTITY_TYPES:
         raise ValueError(f"entity must be one of {ENTITY_TYPES}")
@@ -60,12 +77,16 @@ def owner_reporting(
         r.subject_to_fica = owner_salary_deducted
         r.tax_free_distribution = distributions if has_basis else 0.0
         r.notes.append("K-1 ordinary income/loss is not subject to SE tax for S corp shareholders.")
+        if not has_basis:
+            _apply_zero_basis(r, distributions, "1366(d), 1368(b)(2)")
     else:  # partnership
         r.guaranteed_payments = owner_salary_deducted
         r.business_income = book_net_income * ownership_pct
         r.tax_free_distribution = distributions if has_basis else 0.0
+        if not has_basis:
+            _apply_zero_basis(r, distributions, "704(d), 731(a)(1)")
         if general_partner:
-            r.subject_to_se_tax = r.guaranteed_payments + r.business_income
+            r.subject_to_se_tax = max(0.0, r.guaranteed_payments + r.business_income)
         else:
             r.subject_to_se_tax = r.guaranteed_payments
             r.notes.append("Limited partner: only guaranteed payments are SE income.")
@@ -96,6 +117,7 @@ def basis_rollforward(
     ownership_pct: float = 1.0,
     beginning_basis: float = 0.0,
     shares_are_entity_level: bool = True,
+    whole_dollars: bool = False,
 ) -> List[BasisYear]:
     """Owner's outside basis in a partnership / S corp, year by year.
 
@@ -103,12 +125,16 @@ def basis_rollforward(
     - losses (limited to basis; excess suspended and carried forward).
     ``net_income`` is entity-level (multiplied by ``ownership_pct``) unless
     ``shares_are_entity_level`` is False. ``distributions`` are to this owner.
+    ``whole_dollars=True`` rounds each year's share to a whole dollar (half up) before it is used,
+    for workpapers kept without cents.
     """
     rows: List[BasisYear] = []
     basis = beginning_basis
     suspended = 0.0
     for i, (c, ni, d) in enumerate(zip(contributions, net_income, distributions), start=1):
         share = ni * ownership_pct if shares_are_entity_level else ni
+        if whole_dollars:
+            share = float(int(share + 0.5)) if share >= 0 else -float(int(-share + 0.5))
         inc = max(0.0, share)
         loss = max(0.0, -share)
         start = basis
@@ -185,10 +211,17 @@ def c_corp_tax(
 
 
 def double_tax_burden(pretax_corp_income: float, shareholder_dividend_rate: float,
-                      year: int = DEFAULT_YEAR) -> dict:
-    """Combined corporate + shareholder tax if all after-tax profit is distributed."""
-    corp = pretax_corp_income * param("corp_rate", year)
-    div = pretax_corp_income - corp
+                      year: int = DEFAULT_YEAR, dividend_paid: float | None = None) -> dict:
+    """Combined corporate + shareholder tax. By default all after-tax profit is distributed;
+    pass ``dividend_paid`` for a smaller dividend. A corporate loss gives zeros: it is an NOL
+    carryforward, so there is no tax, no refund and nothing to distribute."""
+    base = max(0.0, pretax_corp_income)
+    corp = base * param("corp_rate", year)
+    after_tax = base - corp
+    div = after_tax if dividend_paid is None else dividend_paid
     sh = div * shareholder_dividend_rate
     return {"corporate_tax": round(corp, 2), "dividend": round(div, 2), "shareholder_tax": round(sh, 2),
-            "total_tax": round(corp + sh, 2), "effective_rate": (corp + sh) / pretax_corp_income if pretax_corp_income else 0.0}
+            "total_tax": round(corp + sh, 2),
+            "effective_rate": (corp + sh) / pretax_corp_income if pretax_corp_income > 0 else 0.0,
+            "retained_earnings": round(after_tax - div, 2),
+            "shareholder_net": round(div - sh, 2)}
