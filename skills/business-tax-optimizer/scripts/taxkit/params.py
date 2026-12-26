@@ -155,8 +155,8 @@ PARAMS: Dict[str, dict] = {
                                        "source": "IRC 163(h)(4)", 2025: 200, 2026: 200, 2027: 200},
     "nonitemizer_charity": {"desc": "Charitable deduction for non-itemizers (2026+)",
                             "source": "OBBBA sec. 70424; IRC 170(p)",
-                            2025: _by_status(0, 0, 0, 0), 2026: _by_status(1_000, 2_000, 1_000, 1_000),
-                            2027: _by_status(1_000, 2_000, 1_000, 1_000)},
+                            2025: _by_status(0, 0, 0, 0), 2026: _by_status(1_000, 2_000, 1_000, 1_000, 1_000),
+                            2027: _by_status(1_000, 2_000, 1_000, 1_000, 1_000)},
     # --- Payroll / SE tax --------------------------------------
     "ss_wage_base": {"desc": "Social Security wage base", "source": "SSA COLA announcement",
                      2025: 176_100, 2026: 184_500, 2027: 192_300},

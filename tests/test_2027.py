@@ -178,3 +178,16 @@ def test_itemizing_must_beat_standard_plus_non_itemizer_charity(salt, deduction,
                                   itemized={"state_local_taxes": salt, "charity_cash_public": 2_000}))
     assert r.deduction_amount == pytest.approx(deduction)
     assert r.taxable_income == pytest.approx(taxable)
+
+
+@pytest.mark.parametrize("year, taxable, tax", [
+    (2026, 66_800, 7_520),       # 100,000 - 32,200 - 1,000; 10% x 24,800 + 12% x 42,000
+    (2027, 65_800, 7_384),       # 100,000 - 33,200 - 1,000; 10% x 25,600 + 12% x 40,200
+])
+def test_surviving_spouse_gets_the_single_non_itemizer_charity_amount(year, taxable, tax):
+    # IRC 170(p): 1,000, or 2,000 "in the case of a joint return". A surviving spouse files no joint return.
+    assert param("nonitemizer_charity", year, "QSS") == 1_000
+    r = compute_return(Return1040(year=year, status="QSS", wages=100_000, itemized={"charity_cash_public": 2_000}))
+    assert r.deduction_amount == param("std_deduction", year, "MFJ")    # still the joint-size standard deduction
+    assert r.taxable_income == taxable
+    assert r.total_tax == pytest.approx(tax)
