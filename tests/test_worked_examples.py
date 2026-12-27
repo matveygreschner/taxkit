@@ -555,6 +555,30 @@ class TestFormAndStatuteRegressions:
         assert {"ads_table", "property_damages_taxable"} <= set(api.COMMANDS)
 
 
+class TestQSSUsesNonJointAmounts:
+    """Only a joint return gets the joint figures; a surviving spouse is treated like single."""
+
+    YEARS = pytest.mark.parametrize("year", [2025, 2026, 2027])
+
+    @YEARS
+    def test_senior_phaseout_like_single(self, year):
+        assert ind.senior_deduction(1, 100_000, "QSS", year) == ind.senior_deduction(1, 100_000, "S", year) == 4_500
+
+    @YEARS
+    def test_overtime_cap_like_single(self, year):
+        assert ind.overtime_deduction(40_000, 50_000, "QSS", year) == 12_500
+
+    @YEARS
+    def test_tips_phaseout_like_single(self, year):
+        assert ind.tips_deduction(10_000, 200_000, "QSS", year) == ind.tips_deduction(10_000, 200_000, "S", year)
+
+    @YEARS
+    @pytest.mark.parametrize("name", ["car_interest_phaseout_start", "qbi_phase_range", "qbi_threshold"])
+    def test_param_like_single(self, name, year):
+        from taxkit.params import param
+        assert param(name, year, "QSS") == param(name, year, "S")
+
+
 class TestCodexRegressionsIndividual:
     """Individual-engine cases from the independent Codex review (each was a confirmed bug)."""
 
