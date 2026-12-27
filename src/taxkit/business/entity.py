@@ -3,7 +3,7 @@
 Computes the *combined* federal tax (entity + owner, including both halves of
 payroll tax) on the same pre-tax business profit under each entity type, using
 the individual engine for the owner's Form 1040 and a full Sec. 199A
-computation (wage limit, SSTB phase-out, 2026 $400 minimum).
+computation (wage limit, SSTB phase-out, 2026+ minimum).
 """
 from __future__ import annotations
 

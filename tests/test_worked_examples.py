@@ -457,6 +457,8 @@ class TestFormAndStatuteRegressions:
         assert (r.threshold, r.allowed, r.disallowed_to_nol) == (256_000, 256_000, 344_000)
         r = los.excess_business_loss(0, 600_000, "QSS", 2025)
         assert (r.threshold, r.allowed, r.disallowed_to_nol) == (313_000, 313_000, 287_000)
+        r = los.excess_business_loss(0, 600_000, "QSS", 2027)
+        assert (r.threshold, r.allowed, r.disallowed_to_nol) == (264_000, 264_000, 336_000)
         assert los.excess_business_loss(0, 600_000, "MFJ", 2026).threshold == 512_000
 
     def test_mid_quarter_tables_are_the_printed_ones(self):

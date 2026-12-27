@@ -1,6 +1,6 @@
 ---
 name: estimated-tax-planner
-description: Exact U.S. estimated tax planning for 2025-2026. It covers the IRC 6654 safe harbors (90% current-year, 100% or 110% prior-year), the Form 2210 underpayment penalty computed installment by installment at the real quarterly IRS interest rates, 1040-ES voucher amounts, and a year-end projection that ranks the fixes. Those fixes are extra W-4 withholding, a January 15 payment, and an IRA distribution with withholding (rolled over or kept), each ranked by net benefit after its own cost. Use this whenever someone asks how much to pay in estimated taxes or quarterly taxes, whether they will owe an underpayment penalty, what Form 2210 says, how to avoid a penalty before year-end, or what to put on their 1040-ES vouchers. Also use it for a freelancer, contractor or business owner with irregular income, or when a W-2 earner has a big gain or bonus. It runs the full Form 1040 engine instead of a flat-rate estimate.
+description: Exact U.S. estimated tax planning for 2025-2027. It covers the IRC 6654 safe harbors (90% current-year, 100% or 110% prior-year), the Form 2210 underpayment penalty computed installment by installment at the real quarterly IRS interest rates, 1040-ES voucher amounts, and a year-end projection that ranks the fixes. Those fixes are extra W-4 withholding, a January 15 payment, and an IRA distribution with withholding (rolled over or kept), each ranked by net benefit after its own cost. Use this whenever someone asks how much to pay in estimated taxes or quarterly taxes, whether they will owe an underpayment penalty, what Form 2210 says, how to avoid a penalty before year-end, or what to put on their 1040-ES vouchers. Also use it for a freelancer, contractor or business owner with irregular income, or when a W-2 earner has a big gain or bonus. It runs the full Form 1040 engine instead of a flat-rate estimate.
 ---
 
 # Estimated Tax Planner
@@ -45,10 +45,10 @@ Python 3.9+, standard library only. Dates are `YYYY-MM-DD`, money is dollars, ra
 ## Interest rates
 
 A penalty runs until **April 15 of the following year**. So a **2025** penalty needs rates only
-through April 15, 2026, and they're all bundled. A **2026** penalty needs the 2027 Q1 and Q2 IRC 6621
-rates. The bundled table covers 2025 Q1 through 2026 Q4; for any quarter it lacks, the engine **refuses
-to guess**:
-- If you can browse, fetch the current rate from `https://www.irs.gov/payments/quarterly-interest-rates` and pass it as `rate_overrides` (for example `{"2027Q1": 0.07}`).
+through April 15, 2026, and they're all bundled. A **2026** penalty also needs the 2027 Q2 IRC 6621
+rate, which isn't out yet. The bundled table covers 2025 Q1 through 2027 Q1; for any quarter it
+lacks, the engine **refuses to guess**:
+- If you can browse, fetch the current rate from `https://www.irs.gov/payments/quarterly-interest-rates` and pass it as `rate_overrides` (for example `{"2027Q2": 0.08}`).
 - Otherwise pass `rate_assumption: "hold_last"` and tell the user the penalty is a projection at the last announced rate. The output marks it `projected: true`.
 
 Never present a projected penalty as final.

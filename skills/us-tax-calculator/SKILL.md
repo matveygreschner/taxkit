@@ -1,13 +1,13 @@
 ---
 name: us-tax-calculator
-description: Exact U.S. federal income tax calculations for tax years 2025 and 2026 (post-OBBBA) using a tested engine instead of mental math. Use this whenever someone asks to compute or check a tax number. Covers tax on taxable income or capital gains, a full Form 1040, standard vs. itemized deductions, the SALT cap, self-employment or payroll tax, child tax credit, kiddie tax, the senior/tips/overtime deductions, capital gain netting, basis and gain on a sale, home-sale exclusion, partnership or S corp basis, C corp tax and DRD, MACRS / Section 179 / bonus depreciation, imputed interest, annuities, Social Security taxation, casualty losses, NOLs, vacation homes, and IRA or SEP limits. Trigger even when the user just pastes a tax problem or practice question, asks "how much tax would I owe", or wants a tax spreadsheet. It can also generate a formula-driven Excel / Google Sheets workbook.
+description: Exact U.S. federal income tax calculations for tax years 2025, 2026 and 2027 (post-OBBBA) using a tested engine instead of mental math. Use this whenever someone asks to compute or check a tax number. Covers tax on taxable income or capital gains, a full Form 1040, standard vs. itemized deductions, the SALT cap, self-employment or payroll tax, child tax credit, kiddie tax, the senior/tips/overtime deductions, capital gain netting, basis and gain on a sale, home-sale exclusion, partnership or S corp basis, C corp tax and DRD, MACRS / Section 179 / bonus depreciation, imputed interest, annuities, Social Security taxation, casualty losses, NOLs, vacation homes, and IRA or SEP limits. Trigger even when the user just pastes a tax problem or practice question, asks "how much tax would I owe", or wants a tax spreadsheet. It can also generate a formula-driven Excel / Google Sheets workbook.
 ---
 
 # U.S. Tax Calculator
 
 This skill wraps **TaxKit**, a tested Python engine for federal income tax. It is checked against 70+ worked
 textbook examples and 1,400+ cross-checks against its own spreadsheet. Every rate and limit
-for 2025 and 2026 comes with its IRC / Rev. Proc. source.
+for 2025, 2026 and 2027 comes with its IRC / Rev. Proc. source.
 
 Why use it rather than computing in your head: tax math chains many small rules: bracket
 stacking, phase-outs rounded per $1,000, wage-base caps, and the capital gain worksheet. Each is easy to get slightly

@@ -53,7 +53,7 @@ class Return1040:
     qbi_w2_wages: float | None = None      # set (with qbi_ubia / qbi_sstb) to apply the wage/UBIA/SSTB limits
     qbi_ubia: float = 0.0
     qbi_sstb: bool = False
-    qbi_active: bool = True                # materially participates (2026+ $400 minimum)
+    qbi_active: bool = True                # materially participates (2026+ minimum)
     # Credits / payments / other taxes
     qualifying_children: int = 0
     other_dependents: int = 0
@@ -62,6 +62,7 @@ class Return1040:
     net_investment_income: float = 0.0
     withholding: float = 0.0
     estimated_payments: float = 0.0
+    educator_expenses_spouse: float = 0.0  # other spouse's own expenses (MFJ only); last so positional calls still work
 
 
 @dataclass
@@ -99,8 +100,16 @@ def compute_return(r: Return1040) -> Result1040:
     se = self_employment_tax(r.schedule_c_profit, s, y, w2_wages=se_w2, medicare_wages_on_return=r.wages)
     gross = (r.wages + r.taxable_interest + r.ordinary_dividends + r.net_capital_gain + r.schedule_c_profit
              + r.other_income + r.taxable_social_security)
+    # Educator expenses (IRC 62(a)(2)(D)): the cap is per educator, so one spouse's unused cap never covers the other.
+    educator = min(r.educator_expenses, param("educator_max", y))
+    educator_total = r.educator_expenses
+    if s == "MFJ":
+        educator += min(r.educator_expenses_spouse, param("educator_max", y))
+        educator_total += r.educator_expenses_spouse
+    elif r.educator_expenses_spouse:
+        warnings.append("educator_expenses_spouse ignored: it counts only on a joint return (MFJ).")
     other_adj = (se.deduction_half + r.se_health_insurance + r.se_retirement + r.ira_deduction
-                 + min(r.educator_expenses, 300) + r.alimony_paid + r.other_adjustments)
+                 + educator + r.alimony_paid + r.other_adjustments)
     # Student loan interest (IRC 221): phased out on MAGI figured before this deduction; not allowed MFS.
     sli = min(r.student_loan_interest, param("sli_max", y))
     if sli and s == "MFS":
@@ -111,7 +120,9 @@ def compute_return(r: Return1040) -> Result1040:
     adj = other_adj + sli
     agi = gross - adj
     std = ind.standard_deduction(s, y, r.age65_or_blind_boxes)
-    item = itemized_deductions(agi, s, y, **r.itemized)
+    # From 2026 educator expenses above the cap are itemized, with no 2% floor (IRC 67(b)(13)).
+    educator_excess = (educator_total - educator) * param("educator_excess_itemized", y)
+    item = itemized_deductions(agi, s, y, **{**r.itemized, "other": r.itemized.get("other", 0.0) + educator_excess})
     sch1a_base = (ind.senior_deduction(r.num_seniors, agi, s, y) + ind.tips_deduction(r.qualified_tips, agi, s, y)
                   + ind.overtime_deduction(r.qualified_overtime, agi, s, y)
                   + ind.car_loan_interest_deduction(r.car_loan_interest, agi, s, y))
@@ -137,11 +148,13 @@ def compute_return(r: Return1040) -> Result1040:
     qbi_item, note_item = qbi_for(max(0.0, agi - item.total - sch1a_base))
     sec68 = section_68_reduction(item.total, agi - sch1a_base - qbi_item, s, y)
     item_allowed = item.total - sec68
-    use_item = item_allowed > std
+    # Only the standard deduction comes with the non-itemizer charity deduction, so it counts on that side.
+    nonitem = min(r.itemized.get("charity_cash_public", 0.0), param("nonitemizer_charity", y, s))
+    use_item = item_allowed > std + nonitem
     ded = item_allowed if use_item else std
     sch1a = sch1a_base
     if not use_item:
-        sch1a += min(r.itemized.get("charity_cash_public", 0.0), param("nonitemizer_charity", y, s))
+        sch1a += nonitem
     elif sec68:
         warnings.append(f"Sec. 68 (2/37) reduced itemized deductions by {sec68:,.2f}.")
     ti_before_qbi = max(0.0, agi - ded - sch1a)

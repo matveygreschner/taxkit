@@ -12,8 +12,8 @@ def medical_deduction(expenses: float, agi: float, year: int = DEFAULT_YEAR) -> 
 
 
 def salt_cap(magi: float, status: str, year: int = DEFAULT_YEAR) -> float:
-    """OBBBA SALT cap: $40,000 (2025) / $40,400 (2026), reduced 30% of MAGI over
-    $500K / $505K, never below $10,000 ($5,000 MFS)."""
+    """OBBBA SALT cap: $40,000 (2025) / $40,400 (2026) / $40,804 (2027), reduced 30% of MAGI over
+    $500K / $505K / $510,050, never below $10,000 ($5,000 MFS)."""
     cap = param("salt_cap", year, status)
     over = max(0.0, magi - param("salt_phase_start", year, status))
     # MFS: the reduction is figured on the full cap and then halved, i.e. 15% of the excess.

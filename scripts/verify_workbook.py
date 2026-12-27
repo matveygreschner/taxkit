@@ -84,7 +84,7 @@ def method(m):
 
 def tax_calc(ck: Checker, fuzz: int):
     rnd = random.Random(7)
-    cases = [("S", 400_000, 0, 400_000, 0, 0, 2026), ("MFJ", 85_000, 3_000, 20_000, 0, 0, 2026),
+    cases = [("S", 400_000, 0, 400_000, 0, 0, 2026), ("S", 700_000, 0, 600_000, 0, 0, 2027), ("MFJ", 85_000, 3_000, 20_000, 0, 0, 2026),
              ("S", 600_000, 0, 400_000, 350_000, 0, 2025),
              ("HOH", 250_000, 10_000, 60_000, 15_000, 5_000, 2025), ("MFS", 30_000, 0, 0, 0, 0, 2025)]
     for _ in range(fuzz):
@@ -93,7 +93,7 @@ def tax_calc(ck: Checker, fuzz: int):
         u = rnd.uniform(0, lt) if rnd.random() < 0.3 else 0
         co = rnd.uniform(0, lt - u) if rnd.random() < 0.3 else 0
         cases.append((rnd.choice(["S", "MFJ", "MFS", "HOH", "QSS"]), round(ti, 2), round(rnd.uniform(0, ti - lt), 2)
-                      if rnd.random() < 0.5 else 0, round(lt, 2), round(u, 2), round(co, 2), rnd.choice([2025, 2026])))
+                      if rnd.random() < 0.5 else 0, round(lt, 2), round(u, 2), round(co, 2), rnd.choice([2025, 2026, 2027])))
     for i, (st, ti, qd, lt, u, co, y) in enumerate(cases):
         m = ("simplified", "law")[i % 2]
         r = income_tax(ti, st, y, qd, lt, u, co, method=m)
@@ -151,6 +151,8 @@ def form_1040(ck: Checker, fuzz: int):
         b["net_capital_gain"] = lt
         b["net_ltcg_for_rates"] = max(0, lt)
         b["num_seniors"] = rnd.randint(0, 2)
+        b["educator_expenses"] = rnd.choice([0, 325, 500])
+        b["educator_expenses_spouse"] = rnd.choice([0, 100, 325, 500])
         b["other_credits"] = round(rnd_cr.choice([0, rnd_cr.uniform(0, 6_000)]), 2)
         s = dict(sch)
         s.update(med=round(rnd.uniform(0, 40_000), 2), salt=round(rnd.uniform(0, 60_000), 2),
@@ -158,12 +160,24 @@ def form_1040(ck: Checker, fuzz: int):
                  inv_int=round(rnd.uniform(0, 5_000), 2), nii=round(rnd.uniform(0, 5_000), 2),
                  cash_pub=round(rnd.uniform(0, 30_000), 2), prop_pub=round(rnd.uniform(0, 20_000), 2),
                  gamb_l=round(rnd.uniform(0, 10_000), 2), gamb_w=round(rnd.uniform(0, 10_000), 2))
-        cases.append((b, s, rnd.choice([2025, 2026])))
+        cases.append((b, s, rnd.choice([2025, 2026, 2027])))
+    # Educator expenses above the cap: itemized from 2026, dropped in 2025, spouse's only on a joint return.
+    edu = dict(base, educator_expenses=1_200, educator_expenses_spouse=500)
+    cases += [(edu, sch, 2026), (edu, sch, 2025), (dict(edu, status="S"), sch, 2027)]
+    # The amount above the cap is itemized before the QBI deduction and the 2/37 limit are figured.
+    cases += [(dict(status="MFJ", schedule_c_profit=1_200_000, educator_expenses=1_200, educator_expenses_spouse=500,
+                    other_credits=1_500), big, 2027)]
+    # Itemized 16,151.75 beats the 16,100 standard deduction but not standard plus 1,000 of non-itemizer charity.
+    cases += [(dict(status="S", wages=100_000, educator_expenses=1_000),
+               dict(sch, salt=14_000, mort=0, bal=0, cash_pub=2_000), 2026)]
+    # A surviving spouse who takes the standard deduction gets the single non-itemizer charity amount.
+    cases += [(dict(status="QSS", wages=100_000), dict(none, cash_pub=2_000), y) for y in (2026, 2027)]
     fmap = dict(status="status", wages="wages", taxable_interest="interest", ordinary_dividends="odiv",
                 qualified_dividends="qdiv", net_capital_gain="netcg", net_ltcg_for_rates="ltcg",
                 schedule_c_profit="schc", se_person_wages="se_w2", other_income="other", taxable_social_security="ss",
                 se_health_insurance="se_health", se_retirement="se_ret", ira_deduction="ira",
-                student_loan_interest="sli", educator_expenses="educator", alimony_paid="alimony",
+                student_loan_interest="sli", educator_expenses="educator",
+                educator_expenses_spouse="educator_sp", alimony_paid="alimony",
                 other_adjustments="other_adj", age65_or_blind_boxes="boxes", num_seniors="seniors",
                 qualified_tips="tips", qualified_overtime="ot", car_loan_interest="car", other_qbi="other_qbi",
                 qualifying_children="kids", other_dependents="others", other_credits="other_cr",
@@ -192,6 +206,7 @@ def payroll(ck):
     P = "Payroll_SE"
     for st, w, se, w2, nii, magi, y in [("MFJ", 275_000, 275_000, 0, 50_000, 300_000, 2026),
                                         ("S", 90_000, 120_000, 90_000, 0, 150_000, 2025),
+                                        ("S", 200_000, 60_000, 200_000, 0, 250_000, 2027),
                                         ("MFS", 500_000, 300, 0, 80_000, 180_000, 2026)]:
         f = pay.fica(w, st, y)
         s = pay.self_employment_tax(se, st, y, w2)
@@ -205,11 +220,12 @@ def payroll(ck):
 def std_credits(ck):
     S = "Std_Ded_Credits"
     for st, boxes, dep_, earned, mfs_item, y in [("S", 0, "Yes", 7_600, "No", 2026), ("MFJ", 2, "No", 0, "No", 2025),
+                                                ("HOH", 1, "No", 0, "No", 2027),
                                                 ("MFS", 1, "No", 0, "Yes", 2026), ("HOH", 1, "Yes", 30_000, "No", 2025)]:
         exp = ind.standard_deduction(st, y, boxes, dep_ == "Yes", earned, mfs_item == "Yes")
         ck.check(f"Std {st}", {**year(y), (S, "status"): st, (S, "boxes"): boxes, (S, "is_dep"): dep_,
                                (S, "earned"): earned, (S, "mfs_item"): mfs_item}, {(S, "std"): exp})
-    for e, u, pti, pst, y in [(0, 10_000, 200_000, "MFJ", 2026), (3_000, 6_000, 600_000, "S", 2025),
+    for e, u, pti, pst, y in [(0, 10_000, 200_000, "MFJ", 2026), (3_000, 6_000, 600_000, "S", 2025), (0, 20_000, 520_000, "S", 2027),
                               (20_000, 1_000, 90_000, "HOH", 2026), (20_000, 10_000, 0, "S", 2026),
                               (0, 30_000, 0, "S", 2026)]:
         k = ind.kiddie_tax(e, u, pti, pst, y)
@@ -337,6 +353,10 @@ def depreciation(ck):
                  {(D, "s_ded"): d, (D, "s_cf"): cf})
     for su, m in [(52_000, 12), (60_000, 6), (20_000, 3)]:
         ck.check("Startup", {(D, "su"): su, (D, "su_m"): m}, {(D, "su_y1"): dep.startup_costs(su, m)[0]})
+    # filling only the first mileage box must not pick up miles from the second
+    for y, exp in [(2025, 7_000), (2026, 7_250)]:
+        ck.check("Mileage, one box", {**year(y), (D, "miles"): 10_000}, {(D, "mile_d"): exp})
+    ck.check("Mileage, split year", {**year(2026), (D, "miles"): 6_000, (D, "miles_jul"): 4_000}, {(D, "mile_d"): 7_390})
 
 
 def income_items(ck):

@@ -1,6 +1,6 @@
 ---
 name: business-tax-optimizer
-description: Finds and quantifies federal tax-saving opportunities for U.S. businesses under current (post-OBBBA, 2025-2026) law, with a tested engine that estimates dollar savings and cites authority. Covers entity choice (sole prop / S corp / C corp), S corp reasonable salary, QBI (Section 199A), 100% bonus depreciation, Section 179, cost segregation, manufacturing-building expensing (168(n)), Section 174A R&E expensing and catch-up, the research credit and payroll offset, Section 163(j) interest limits, cash-method changes, PTET elections, retirement plan credits, childcare and paid-leave credits, QSBS, opportunity zones, WOTC and energy deadlines. Use this whenever someone asks how a company, LLC, startup, practice or client can lower its taxes, wants a tax planning review or year-end checklist, or asks whether a business should become an S corp or C corp. Also use when a CPA or finance team needs a client opportunity memo or a "what are we missing" scan from financials, even if they don't say "optimize".
+description: Finds and quantifies federal tax-saving opportunities for U.S. businesses under current (post-OBBBA, 2025-2027) law, with a tested engine that estimates dollar savings and cites authority. Covers entity choice (sole prop / S corp / C corp), S corp reasonable salary, QBI (Section 199A), 100% bonus depreciation, Section 179, cost segregation, manufacturing-building expensing (168(n)), Section 174A R&E expensing and catch-up, the research credit and payroll offset, Section 163(j) interest limits, cash-method changes, PTET elections, retirement plan credits, childcare and paid-leave credits, QSBS, opportunity zones, WOTC and energy deadlines. Use this whenever someone asks how a company, LLC, startup, practice or client can lower its taxes, wants a tax planning review or year-end checklist, or asks whether a business should become an S corp or C corp. Also use when a CPA or finance team needs a client opportunity memo or a "what are we missing" scan from financials, even if they don't say "optimize".
 ---
 
 # Business Tax Optimizer
@@ -19,7 +19,7 @@ Map it into the fields in `references/profile-fields.md`. A starting template is
 `assets/profile_template.json`. These facts drive the most value; ask for any that are missing
 and material:
 - entity type and number of owners; owner salary or guaranteed payments; owner filing status and other income
-- 3-year average gross receipts (it unlocks the small-business rules at $31M for 2025 and $32M for 2026)
+- 3-year average gross receipts (it unlocks the small-business rules at $31M for 2025, $32M for 2026 and $33M for 2027)
 - profit before owner pay; employees and non-owner wages; state income tax rate
 - equipment and building purchases this year (cost, class, acquisition date)
 - R&D spending (domestic vs. foreign; any unamortized 2022-2024 balance; qualified research expenses for the last 4 years)

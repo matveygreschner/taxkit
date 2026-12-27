@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/matveygreschner/taxkit/actions/workflows/ci.yml/badge.svg)](https://github.com/matveygreschner/taxkit/actions/workflows/ci.yml)
 
-A tested U.S. federal tax engine for 2025 and 2026, under current law after OBBBA. One Python engine computes tax the way the Code and IRS forms do, and drives an Excel and Google Sheets workbook, a business tax opportunity scanner and Claude skills.
+A tested U.S. federal tax engine for 2025, 2026 and 2027, under current law after OBBBA. One Python engine computes tax the way the Code and IRS forms do, and drives an Excel and Google Sheets workbook, a business tax opportunity scanner and Claude skills.
 
 ## What it covers
 
@@ -39,7 +39,7 @@ Upload the zip under Settings, Capabilities, Skills, or unzip into `~/.claude/sk
 
 ## Testing
 
-74 worked problems, hand-checked business and estimated tax cases, and a recalculation of the workbook with an independent formula engine: 1,642 comparisons with 0 mismatches. A Google Sheets round trip matched all 874 formula cells. CI runs on Python 3.10 and 3.13.
+74 worked problems, hand-checked business and estimated tax cases, and a recalculation of the workbook with an independent formula engine: 1,763 comparisons with 0 mismatches. A Google Sheets round trip matched all 874 formula cells. CI runs on Python 3.10 and 3.13.
 
 ## Limits
 

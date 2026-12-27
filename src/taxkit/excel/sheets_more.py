@@ -45,11 +45,15 @@ def build_1040(wb, reg):
     c.inp("se_ret", "Self-employed retirement (SEP/Keogh)", 0, note="Retirement sheet")
     c.inp("ira", "Deductible IRA contribution", 0, note="Retirement sheet")
     c.inp("sli", "Student loan interest (max $2,500)", 0)
-    c.inp("educator", "Educator expenses (max $300)", 0)
+    c.inp("educator", "Educator expenses", 0, note="Enter the full amount. Capped at $300 for 2025, $350 for 2026 and 2027; "
+          "from 2026 the rest goes to Sch_A by itself")
+    c.inp("educator_sp", "  Other spouse's educator expenses (MFJ only)", 0,
+          note="If both spouses are educators. Each has their own cap; ignored unless MFJ")
     c.inp("alimony", "Alimony paid (pre-2019 decree)", 0)
     c.inp("other_adj", "Other adjustments", 0)
     c.calc("adj_other", "(helper) adjustments other than student loan interest",
-           "{half_se}+{se_health}+{se_ret}+{ira}+MIN({educator},300)+{alimony}+{other_adj}")
+           "{half_se}+{se_health}+{se_ret}+{ira}+MIN({educator},{P:educator_max})"
+           "+IF({status}=\"MFJ\",MIN({educator_sp},{P:educator_max}),0)+{alimony}+{other_adj}")
     c.calc("sli_ok", "Student loan interest allowed (phase-out on MAGI; none MFS)",
            "IF({status}=\"MFS\",0,ROUND(MAX(0,MIN({sli},{P:sli_max})*(1-MAX(0,{gross}-{adj_other}"
            "-{PS:sli_phase_start:status})/{PS:sli_phase_range:status})),2))")
@@ -91,13 +95,14 @@ def build_1040(wb, reg):
                                                      "MAX(0,{agi}-{sch1a_base}-{qbi_item}-{top37})),2)",
            note="Test: taxable income after the QBI deduction, plus itemized deductions, over the 37% bracket start.")
     c.calc("item", "Itemized deductions allowed", "{item_raw}-{sec68}")
-    c.calc("use_item", "Itemize? (1 = yes)", "IF({item}>{std},1,0)", "int")
+    c.calc("use_item", "Itemize? (1 = yes)",
+           "IF({item}>{std}+MIN({Sch_A.cash_pub},{PS:nonitemizer_charity:status}),1,0)", "int")
     c.calc("ded", "Deduction used", "IF({use_item}=1,{item},{std})")
     c.calc("nonitem", "Non-itemizer charity (2026+)",
            "IF({use_item}=1,0,MIN({Sch_A.cash_pub},{PS:nonitemizer_charity:status}))")
     c.calc("sch1a", "Schedule 1-A + other below-the-line", "{sch1a_base}+{nonitem}")
     c.calc("ti_bq", "Taxable income before QBI", "MAX(0,{agi}-{ded}-{sch1a})")
-    c.calc("qbi", "QBI deduction (at/below threshold; 2026+ $400 minimum)",
+    c.calc("qbi", "QBI deduction (at/below threshold; 2026+ active-business minimum)",
            "IF({use_item}=1,{qbi_item}," + qbi_on("{ti_bq}") + ")",
            note="Above the threshold, W-2 wage / UBIA / SSTB limits apply - use the engine's qbi_deduction_full.")
     c.calc("ti", "TAXABLE INCOME", "MAX(0,{ti_bq}-{qbi})", total=True)
@@ -183,9 +188,13 @@ def build_sch_a(wb, reg):
     c.inp("gamb_l", "Gambling losses", 0)
     c.inp("gamb_w", "Gambling winnings (reported as income)", 0)
     c.calc("gamb_d", "Gambling loss deduction (90% in 2026)", "ROUND(MIN({gamb_l}*{P:gambling_loss_pct},{gamb_w}),2)")
-    c.inp("other_i", "Other itemized (IRD estate tax, claim of right...)", 0)
+    c.calc("educ_x", "Educator expenses above the cap (2026 and later)",
+           "{P:educator_excess_itemized}*(MAX(0,{Form_1040.educator}-{P:educator_max})"
+           "+IF({status}=\"MFJ\",MAX(0,{Form_1040.educator_sp}-{P:educator_max}),0))")
+    c.inp("other_i", "Other itemized (IRD estate tax, claim of right...)", 0,
+          note="Leave out educator expenses above the cap: the line above already counts them")
     c.calc("total", "TOTAL ITEMIZED DEDUCTIONS",
-           "{med_d}+{salt_d}+{mort_d}+{inv_d}+{ch_d}+{casualty}+{gamb_d}+{other_i}", total=True)
+           "{med_d}+{salt_d}+{mort_d}+{inv_d}+{ch_d}+{casualty}+{gamb_d}+{educ_x}+{other_i}", total=True)
     c.calc("std_cmp", "Standard deduction (for comparison)", "{Form_1040.std}")
     return c
 
@@ -542,8 +551,13 @@ def build_depreciation(wb, reg):
     c.calc("su_ann", "Annual amortization thereafter", "({su}-{su_imm})/180*12")
     c.inp("i197", "Sec. 197 intangible cost (goodwill etc.)", 0)
     c.calc("a197", "Sec. 197 annual amortization (15 yrs)", "{i197}/15")
-    c.inp("miles", "Business miles", 10_000, "num")
-    c.calc("mile_d", "Standard mileage deduction", "{miles}*{P:mileage_business}", total=True)
+    c.inp("miles", "Business miles, January-June", 10_000, "num",
+          note="For 2026, split the year: the rate rose on July 1")
+    c.inp("miles_jul", "Business miles, July-December", 0, "num")
+    # An unpublished rate is text on the Rates sheet, which SUMIFS reads as 0.
+    c.calc("mile_d", "Standard mileage deduction",
+           'IF({P:mileage_business}*{P:mileage_business_jul}=0,"Rate not published",'
+           "{miles}*{P:mileage_business}+{miles_jul}*{P:mileage_business_jul})", total=True)
     return c
 
 

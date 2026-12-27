@@ -38,12 +38,15 @@ def _form_1040(**kw):
     Pass any Return1040 field (year, status, method, wages, taxable_interest,
     ordinary_dividends, qualified_dividends, net_capital_gain, net_ltcg_for_rates, schedule_c_profit,
     se_person_wages, other_income, taxable_social_security, se_health_insurance, se_retirement,
-    ira_deduction, student_loan_interest, educator_expenses, alimony_paid, other_adjustments,
-    age65_or_blind_boxes, num_seniors, qualified_tips, qualified_overtime, car_loan_interest, other_qbi,
-    qbi_override, qbi_w2_wages, qbi_ubia, qbi_sstb, qbi_active, qualifying_children, other_dependents,
-    other_credits, eitc, net_investment_income, withholding, estimated_payments) and
+    ira_deduction, student_loan_interest, educator_expenses, educator_expenses_spouse (MFJ: the other
+    spouse's, capped separately), alimony_paid, other_adjustments, age65_or_blind_boxes, num_seniors,
+    qualified_tips, qualified_overtime, car_loan_interest, other_qbi, qbi_override, qbi_w2_wages,
+    qbi_ubia, qbi_sstb, qbi_active, qualifying_children, other_dependents, other_credits, eitc,
+    net_investment_income, withholding, estimated_payments) and
     ``itemized`` = dict of itemized_deductions() arguments (medical_expenses, state_local_taxes,
-    mortgage_interest, mortgage_avg_balance, mortgage_grandfathered, charity_cash_public, ...).
+    mortgage_interest, mortgage_avg_balance, mortgage_grandfathered, charity_cash_public, other, ...).
+    From 2026 educator expenses above the cap are added to itemized ``other`` for you: enter the full amount in
+    educator_expenses and do not repeat the excess in ``other``, or it counts twice.
 
     ``other_credits`` (nonrefundable) are taken before the child tax credit, so a child credit they
     crowd out can come back as refundable ACTC. From 2026 itemized deductions are cut by the 2/37

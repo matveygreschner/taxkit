@@ -33,7 +33,7 @@ def build_workbook(path: str | Path, map_path: str | Path | None = None) -> Regi
     reg = Registry()
     builders = _calculators()
     start = build_start(wb, SHEET_INDEX + [
-        ("Rates", "All", "Every dollar limit and rate for 2025 and 2026 with sources."),
+        ("Rates", "All", "Every dollar limit and rate for 2025, 2026 and 2027 with sources."),
         ("Brackets", "IRC 1", "Ordinary and capital-gain rate schedules by year and status."),
         ("MACRS_Tables", "IRC 168", "IRS Pub. 946 MACRS percentage tables."),
     ])

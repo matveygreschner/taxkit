@@ -55,7 +55,7 @@ Compute every dollar figure with the us-tax-calculator skill's tax.py script whe
 Its `list` and `describe` commands show the arguments. Use the business-tax-optimizer skill's optimize.py
 only for business planning questions, such as entity choice or a list of savings opportunities. Show the computation in the
 Analysis as a short table, so the reader can follow and check it. Note the tax year, because many
-amounts changed for 2025-2026 under P.L. 119-21 (OBBBA).
+amounts changed for 2025-2027 under P.L. 119-21 (OBBBA).
 
 ## Style
 Plain, precise sentences; no hedging adjectives. Use defined short names: "the Company", "Ms.

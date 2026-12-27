@@ -32,7 +32,7 @@ Args: `taxable_income`=**required**, `preferential_income`=**required**, `status
 
 Complete Form 1040. Some amounts are entered twice on purpose, as on the real form: ``ordinary_dividends`` INCLUDES ``qualified_dividends``; ``net_capital_gain`` is the Schedule D net (a loss is limited to -3,000) and ``net_ltcg_for_rates`` is the part eligible for 0/15/20%; ``net_investment_income`` (for NIIT) is not derived automatically.
 
-Args: `year`=2026, `status`="S", `method`="law", `wages`=0.0, `taxable_interest`=0.0, `ordinary_dividends`=0.0, `qualified_dividends`=0.0, `net_capital_gain`=0.0, `net_ltcg_for_rates`=0.0, `schedule_c_profit`=0.0, `se_person_wages`=None, `other_income`=0.0, `taxable_social_security`=0.0, `se_health_insurance`=0.0, `se_retirement`=0.0, `ira_deduction`=0.0, `student_loan_interest`=0.0, `educator_expenses`=0.0, `alimony_paid`=0.0, `other_adjustments`=0.0, `itemized`=<factory>, `age65_or_blind_boxes`=0, `num_seniors`=0, `qualified_tips`=0.0, `qualified_overtime`=0.0, `car_loan_interest`=0.0, `other_qbi`=0.0, `qbi_override`=None, `qbi_w2_wages`=None, `qbi_ubia`=0.0, `qbi_sstb`=False, `qbi_active`=True, `qualifying_children`=0, `other_dependents`=0, `other_credits`=0.0, `eitc`=0.0, `net_investment_income`=0.0, `withholding`=0.0, `estimated_payments`=0.0
+Args: `year`=2026, `status`="S", `method`="law", `wages`=0.0, `taxable_interest`=0.0, `ordinary_dividends`=0.0, `qualified_dividends`=0.0, `net_capital_gain`=0.0, `net_ltcg_for_rates`=0.0, `schedule_c_profit`=0.0, `se_person_wages`=None, `other_income`=0.0, `taxable_social_security`=0.0, `se_health_insurance`=0.0, `se_retirement`=0.0, `ira_deduction`=0.0, `student_loan_interest`=0.0, `educator_expenses`=0.0, `alimony_paid`=0.0, `other_adjustments`=0.0, `itemized`=<factory>, `age65_or_blind_boxes`=0, `num_seniors`=0, `qualified_tips`=0.0, `qualified_overtime`=0.0, `car_loan_interest`=0.0, `other_qbi`=0.0, `qbi_override`=None, `qbi_w2_wages`=None, `qbi_ubia`=0.0, `qbi_sstb`=False, `qbi_active`=True, `qualifying_children`=0, `other_dependents`=0, `other_credits`=0.0, `eitc`=0.0, `net_investment_income`=0.0, `withholding`=0.0, `estimated_payments`=0.0, `educator_expenses_spouse`=0.0
 
 ### `params`
 
@@ -92,7 +92,7 @@ Args: `benefits`=**required**, `magi_without_ss`=**required**, `tax_exempt_inter
 
 ### `qbi_deduction`
 
-Lesser of 20% x QBI or 20% x (TI before QBI - net capital gain incl. QD), plus the 2026+ $400 minimum for at least $1,000 of active QBI. Simplified: assumes the W-2 wage / UBIA and SSTB limits don't bind - above the threshold use :func:`qbi_deduction_full`.
+Lesser of 20% x QBI or 20% x (TI before QBI - net capital gain incl. QD), plus the 2026+ minimum ($400 for at least $1,000 of active QBI in 2026, indexed). Simplified: assumes the W-2 wage / UBIA and SSTB limits don't bind - above the threshold use :func:`qbi_deduction_full`.
 
 Args: `qbi`=**required**, `taxable_income_before_qbi`=**required**, `net_capital_gain`=**required**, `status`=**required**, `year`=2026, `active`=True
 
@@ -106,7 +106,7 @@ Args: `agi`=**required**, `status`=**required**, `year`=2026, `medical_expenses`
 
 ### `salt_cap`
 
-OBBBA SALT cap: $40,000 (2025) / $40,400 (2026), reduced 30% of MAGI over $500K / $505K, never below $10,000 ($5,000 MFS).
+OBBBA SALT cap: $40,000 (2025) / $40,400 (2026) / $40,804 (2027), reduced 30% of MAGI over $500K / $505K / $510,050, never below $10,000 ($5,000 MFS).
 
 Args: `magi`=**required**, `status`=**required**, `year`=2026
 
@@ -444,6 +444,6 @@ Args: `profit_before_owner_pay`=**required**, `status`="MFJ", `year`=2026, `sala
 
 ### `qbi_deduction_full`
 
-Sec. 199A for one trade or business: 20% of QBI, limited above the threshold by the greater of 50% of W-2 wages or 25% of W-2 wages + 2.5% of UBIA, with SSTB phase-out, the overall 20%-of-(TI - net capital gain) cap and the 2026+ $400 minimum.
+Sec. 199A for one trade or business: 20% of QBI, limited above the threshold by the greater of 50% of W-2 wages or 25% of W-2 wages + 2.5% of UBIA, with SSTB phase-out, the overall 20%-of-(TI - net capital gain) cap and the 2026+ minimum.
 
 Args: `qbi`=**required**, `w2_wages`=**required**, `ubia`=**required**, `taxable_income_before_qbi`=**required**, `net_capital_gain`=**required**, `status`=**required**, `sstb`=False, `year`=2026, `active_participant`=True
