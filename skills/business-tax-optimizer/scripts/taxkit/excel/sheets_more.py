@@ -8,8 +8,8 @@ YES = '"Yes"'
 
 
 def _phase(amount: str, magi: str, start: str, per1000: str, rounding: str = "ROUNDUP") -> str:
-    """MAX(0, amount - ROUNDUP(MAX(0,magi-start)/1000,0)*per1000); tips and overtime use ROUNDDOWN"""
-    return f"MAX(0,{amount}-{rounding}(MAX(0,{magi}-{start})/1000,0)*{per1000})"
+    """MAX(0, amount - ROUNDUP(ROUND(MAX(0,magi-start),2)/1000,0)*per1000); tips and overtime use ROUNDDOWN"""
+    return f"MAX(0,{amount}-{rounding}(ROUND(MAX(0,{magi}-{start}),2)/1000,0)*{per1000})"
 
 
 # ===================================================================== 1040 ==
@@ -64,8 +64,9 @@ def build_1040(wb, reg):
     c.inp("tips", "Qualified tips", 0)
     c.inp("ot", "Qualified overtime premium", 0)
     c.inp("car", "Qualified car loan interest", 0)
+    # +0: MIN skips a blank cell, which would count as two seniors
     c.calc("senior", "Senior deduction (phased down per person)", "IF({status}=\"MFS\",0,ROUND("
-           "IF({status}=\"MFJ\",{seniors},MIN(1,{seniors}))*MAX(0,"
+           "MIN(IF({status}=\"MFJ\",2,1),{seniors}+0)*MAX(0,"
            "{P:senior_deduction}-MAX(0,{agi}-{PS:senior_phaseout_start:status})*{P:senior_phaseout_rate}),2))")
     c.calc("tips_d", "No tax on tips", "IF({status}=\"MFS\",0," + _phase(
         "MIN({tips},{P:tips_max})", "{agi}", "{PS:tips_ot_phaseout_start:status}",
@@ -287,7 +288,7 @@ def build_std_credits(wb, reg):
     c.inp("o_ot", "Qualified overtime premium", 20_000)
     c.inp("o_car", "Car loan interest (new U.S.-assembled vehicle)", 5_000)
     c.calc("o_senior", "Senior deduction (per person)", "IF({o_status}=\"MFS\",0,ROUND("
-           "IF({o_status}=\"MFJ\",{o_seniors},MIN(1,{o_seniors}))*MAX(0,"
+           "MIN(IF({o_status}=\"MFJ\",2,1),{o_seniors}+0)*MAX(0,"
            "{P:senior_deduction}-MAX(0,{o_magi}-{PS:senior_phaseout_start:o_status})*{P:senior_phaseout_rate}),2))")
     c.calc("o_tips_d", "Tips deduction", "IF({o_status}=\"MFS\",0," + _phase(
         "MIN({o_tips},{P:tips_max})", "{o_magi}", "{PS:tips_ot_phaseout_start:o_status}",

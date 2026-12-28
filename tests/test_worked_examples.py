@@ -602,6 +602,13 @@ class TestSchedule1ARoundingAndSeniorCap:
     @pytest.mark.parametrize("status, expected", [("S", 6_000), ("HOH", 6_000), ("QSS", 6_000), ("MFJ", 12_000), ("MFS", 0)])
     def test_senior_counts_a_spouse_only_on_a_joint_return(self, status, expected):
         assert ind.senior_deduction(2, 50_000, status, 2026) == expected
+        assert ind.senior_deduction(3, 50_000, status, 2026) == expected
+
+    @pytest.mark.parametrize("hair", [-3e-11, 0, 3e-11])
+    def test_cents_that_add_up_a_hair_off_do_not_move_a_step(self, hair):
+        assert ind.tips_deduction(10_000, 151_000 + hair, "S", 2026) == 9_900
+        assert ind.overtime_deduction(10_000, 151_000 + hair, "S", 2026) == 9_900
+        assert ind.car_loan_interest_deduction(10_000, 101_000 + hair, "S", 2026) == 9_800
 
 
 class TestCodexRegressionsIndividual:

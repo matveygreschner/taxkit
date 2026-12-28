@@ -40,15 +40,15 @@ def _phase(amount: float, magi: float, start: float, per_1000: float, steps=math
     A part-$1,000 counts by default; pass ``steps=math.floor`` where the form drops it."""
     if magi <= start:
         return amount
-    return max(0.0, amount - steps((magi - start) / 1000.0) * per_1000)
+    over = round(magi - start, 2)  # adding up cents can leave an exact $1,000 a hair off
+    return max(0.0, amount - steps(over / 1000.0) * per_1000)
 
 
 def senior_deduction(num_seniors: int, magi: float, status: str, year: int = DEFAULT_YEAR) -> float:
     """OBBBA $6,000 deduction per individual age 65+, phased out at 6%."""
     if status == "MFS" or num_seniors <= 0:
         return 0.0
-    if status != "MFJ":
-        num_seniors = 1  # only a joint return has a second person who can qualify
+    num_seniors = min(num_seniors, 2 if status == "MFJ" else 1)  # only a joint return has a second person
     over = max(0.0, magi - param("senior_phaseout_start", year, status))
     # Schedule 1-A: the phase-down applies to EACH qualifying individual's $6,000.
     each = max(0.0, param("senior_deduction", year) - over * param("senior_phaseout_rate", year))
