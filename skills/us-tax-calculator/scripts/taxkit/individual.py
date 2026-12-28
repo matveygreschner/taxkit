@@ -34,17 +34,21 @@ def standard_deduction(
     return basic + age65_or_blind_boxes * param("std_additional", year, status)
 
 
-def _phase(amount: float, magi: float, start: float, per_1000: float) -> float:
-    """Reduce ``amount`` by ``per_1000`` for each $1,000 (or part) of MAGI over ``start``."""
+def _phase(amount: float, magi: float, start: float, per_1000: float, steps=math.ceil) -> float:
+    """Reduce ``amount`` by ``per_1000`` for each $1,000 of MAGI over ``start``.
+
+    A part-$1,000 counts by default; pass ``steps=math.floor`` where the form drops it."""
     if magi <= start:
         return amount
-    return max(0.0, amount - math.ceil((magi - start) / 1000.0) * per_1000)
+    return max(0.0, amount - steps((magi - start) / 1000.0) * per_1000)
 
 
 def senior_deduction(num_seniors: int, magi: float, status: str, year: int = DEFAULT_YEAR) -> float:
     """OBBBA $6,000 deduction per individual age 65+, phased out at 6%."""
     if status == "MFS" or num_seniors <= 0:
         return 0.0
+    if status != "MFJ":
+        num_seniors = 1  # only a joint return has a second person who can qualify
     over = max(0.0, magi - param("senior_phaseout_start", year, status))
     # Schedule 1-A: the phase-down applies to EACH qualifying individual's $6,000.
     each = max(0.0, param("senior_deduction", year) - over * param("senior_phaseout_rate", year))
@@ -56,7 +60,9 @@ def tips_deduction(qualified_tips: float, magi: float, status: str, year: int = 
     if status == "MFS":
         return 0.0
     cap = min(qualified_tips, param("tips_max", year))
-    return _phase(cap, magi, param("tips_ot_phaseout_start", year, status), param("tips_ot_phaseout_per_1000", year))
+    # Schedule 1-A rounds the $1,000 steps down here, but up for car loan interest.
+    return _phase(cap, magi, param("tips_ot_phaseout_start", year, status), param("tips_ot_phaseout_per_1000", year),
+                  steps=math.floor)
 
 
 def overtime_deduction(qualified_overtime: float, magi: float, status: str, year: int = DEFAULT_YEAR) -> float:
@@ -64,7 +70,9 @@ def overtime_deduction(qualified_overtime: float, magi: float, status: str, year
     if status == "MFS":
         return 0.0
     cap = min(qualified_overtime, param("overtime_max", year, status))
-    return _phase(cap, magi, param("tips_ot_phaseout_start", year, status), param("tips_ot_phaseout_per_1000", year))
+    # Schedule 1-A rounds the $1,000 steps down here, but up for car loan interest.
+    return _phase(cap, magi, param("tips_ot_phaseout_start", year, status), param("tips_ot_phaseout_per_1000", year),
+                  steps=math.floor)
 
 
 def car_loan_interest_deduction(interest: float, magi: float, status: str, year: int = DEFAULT_YEAR) -> float:
