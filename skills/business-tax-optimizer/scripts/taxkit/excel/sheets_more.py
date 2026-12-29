@@ -476,7 +476,7 @@ def build_basis(wb, reg):
         c.put(f"G{r}", f"MAX(0,D{r}*{{pct}})", "money")
         c.put(f"H{r}", f"MAX(0,-D{r}*{{pct}})", "money")
         c.put(f"I{r}", f"F{r}+C{r}+G{r}", "money")
-        c.put(f"J{r}", f"MIN(E{r},I{r})", "money", key=f"free{i}")
+        c.put(f"J{r}", f"MIN(E{r}+0,I{r})", "money", key=f"free{i}")
         c.put(f"K{r}", f"E{r}-J{r}", "money", key=f"gain{i}")
         c.put(f"L{r}", f"H{r}" if i == 1 else f"N{r - 1}+H{r}", "money")
         c.put(f"M{r}", f"MIN(L{r},I{r}-J{r})", "money", key=f"loss{i}")
@@ -508,7 +508,7 @@ def build_depreciation(wb, reg):
     c.calc("after179", "Basis after Sec. 179", "MAX(0,{basis}-{s179})")
     c.calc("bonus_amt", "Bonus depreciation", "{after179}*{bonus}")
     c.calc("mbasis", "MACRS basis", "{after179}-{bonus_amt}")
-    c.calc("key", "(helper) table key", '{conv}&"|"&{cls}', "text")
+    c.calc("key", "(helper) table key", '{conv}&"|"&({cls}+0)', "text")
     c.header_row(["Year", "MACRS %", "Depreciation", "Accumulated*", "Remaining basis"], 2)
     first = c.row
     for y in range(1, 22):

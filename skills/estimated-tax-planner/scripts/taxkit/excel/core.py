@@ -73,6 +73,7 @@ class Registry:
         self.cg_rows = (2, 2)
         self.min_rows = (2, 2)
         self.pending: list = []   # (Calc, cell, formula) resolved after all sheets exist
+        self.numbers: set = set()   # numeric input cells, as Sheet!$C$r
 
     def finalize(self):
         for calc, cell, formula in self.pending:
@@ -157,6 +158,8 @@ class Calc:
         c.fill = FILL_INPUT
         c.border = BOX
         c.number_format = FMT.get(fmt, fmt)
+        if not (choices or isinstance(value, str) or fmt == "text"):
+            self.reg.numbers.add(f"{q(self.name)}!{self.reg.addr(self.name, key)}")
         if choices:
             self._validation(f"C{r}", choices)
         if note:
@@ -230,7 +233,11 @@ class Calc:
                 if tok.startswith(kind + ":"):
                     _, x, s = tok.split(":")
                     return sched(kind, self.ref(x), self.ref(s))
-            return self.ref(tok)
+            ref = self.ref(tok)
+            # +0 on a bare argument: MIN, MAX and AVERAGE skip a blank cell instead of reading 0
+            whole = formula[:m.start()].rstrip()[-1:] in ("(", ",") and formula[m.end():].lstrip()[:1] in (",", ")")
+            full = ref if "!" in ref else f"{q(self.name)}!{ref}"
+            return ref + "+0" if whole and full in reg.numbers else ref
 
         return re.sub(r"\{([^{}]+)\}", sub, formula)
 
@@ -246,6 +253,8 @@ class Calc:
         c.font = {"input": F_INPUT, "label": F_LABEL, "total": F_TOTAL}.get(kind, F_CALC)
         if kind == "input":
             c.fill = FILL_INPUT
+            if not (isinstance(value, str) or fmt == "text"):
+                self.reg.numbers.add(f"{q(self.name)}!${coord.rstrip('0123456789')}${coord.lstrip('ABCDEFGHIJKLMNOPQRSTUVWXYZ')}")
         if kind == "total":
             c.fill = FILL_TOTAL
         if kind != "label":
