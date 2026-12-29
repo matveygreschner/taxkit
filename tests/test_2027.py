@@ -1,4 +1,4 @@
-"""2027 figures against Rev. Proc. 2026-35, Notice 2026-66 and Publication 15, and one worked return."""
+"""2027 figures against Rev. Proc. 2026-35, Notice 2026-66, Notice 2027-2 and Publication 15, and one worked return."""
 from datetime import date
 
 import pytest
@@ -6,7 +6,7 @@ import pytest
 from taxkit.business.bparams import bparam
 from taxkit.business.opportunities import CompanyProfile, check_compliance
 from taxkit.form1040 import Return1040, compute_return
-from taxkit.params import DEFAULT_YEAR, mileage_rate, param
+from taxkit.params import DEFAULT_YEAR, PARAMS, mileage_rate, param
 from taxkit.payroll import fica
 from taxkit.rates import ordinary_tax
 
@@ -62,9 +62,18 @@ def test_mileage_rate_by_date():
     assert mileage_rate(date(2027, 8, 1), "charity") == 0.14
 
 
+@pytest.mark.parametrize("on", [date(2027, 1, 1), date(2027, 6, 30), date(2027, 7, 1), date(2027, 12, 31)])
+@pytest.mark.parametrize("kind, rate", [("business", 0.765), ("medical", 0.225)])
+def test_2027_mileage_rates_hold_all_year(on, kind, rate):
+    # Notice 2027-2, section 3
+    assert mileage_rate(on, kind) == rate
+
+
 @pytest.mark.parametrize("on", [date(2027, 1, 1), date(2027, 7, 1)])
 @pytest.mark.parametrize("kind", ["business", "medical"])
-def test_unpublished_mileage_rate_raises(on, kind):
+def test_unpublished_mileage_rate_raises(monkeypatch, on, kind):
+    for half in ("", "_jul"):
+        monkeypatch.setitem(PARAMS[f"mileage_{kind}{half}"], 2027, None)
     with pytest.raises(ValueError, match="has not published a 2027 figure"):
         mileage_rate(on, kind)
 

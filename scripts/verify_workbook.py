@@ -367,7 +367,7 @@ def depreciation(ck):
     for su, m in [(52_000, 12), (60_000, 6), (20_000, 3)]:
         ck.check("Startup", {(D, "su"): su, (D, "su_m"): m}, {(D, "su_y1"): dep.startup_costs(su, m)[0]})
     # filling only the first mileage box must not pick up miles from the second
-    for y, exp in [(2025, 7_000), (2026, 7_250)]:
+    for y, exp in [(2025, 7_000), (2026, 7_250), (2027, 7_650)]:
         ck.check("Mileage, one box", {**year(y), (D, "miles"): 10_000}, {(D, "mile_d"): exp})
     ck.check("Mileage, split year", {**year(2026), (D, "miles"): 6_000, (D, "miles_jul"): 4_000}, {(D, "mile_d"): 7_390})
 
