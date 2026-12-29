@@ -12,7 +12,7 @@ Sources
 * 2027: Rev. Proc. 2026-35; SALT cap from IRC 164(b)(7), 101% of 2026.
 * SSA wage base announcements (2025: $176,100; 2026: $184,500; 2027: $192,300).
 * IRS Notice 2024-80 / Notice 2025-67 / Notice 2026-66 (retirement plan limits).
-* Mileage: IR-2025-128 (2026), raised from July 1, 2026 by IR-2026-29.
+* Mileage: IR-2025-128 (2026), raised from July 1, 2026 by IR-2026-29; Notice 2027-2 (2027).
 
 A value of ``None`` means the IRS has not published it yet; ``param`` raises on it.
 
