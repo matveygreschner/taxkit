@@ -6,6 +6,7 @@
     echo '{"wages": 150000, "status": "MFJ"}' | python -m taxkit.api form_1040 -
 
 Output is always JSON: {"command": ..., "inputs": ..., "result": ...} or {"error": ...}.
+Yes/no inputs take true or false; text such as "no" is refused.
 """
 from __future__ import annotations
 
@@ -174,9 +175,25 @@ COMMANDS: Dict[str, Callable[..., Any]] = {
 }
 
 
-def register(name: str, fn: Callable[..., Any]) -> None:
-    """Let add-on modules (e.g. the business optimizer) expose commands."""
+# Names of every yes/no input, matched at any depth of the arguments.
+YES_NO = {"full_12_months"}   # a key of the plain ``prior_year`` dict, so no signature declares it
+
+
+def _note_yes_no(fn: Callable[..., Any]) -> None:
+    YES_NO.update(p.name for p in inspect.signature(fn).parameters.values()
+                  if "bool" in str(p.annotation) or isinstance(p.default, bool))
+
+
+for _fn in COMMANDS.values():
+    _note_yes_no(_fn)
+
+
+def register(name: str, fn: Callable[..., Any], *nested: type) -> None:
+    """Let add-on modules (e.g. the business optimizer) expose commands. ``nested``: dataclasses the
+    command builds from dicts in its arguments, so their yes/no fields are checked too."""
     COMMANDS[name] = fn
+    for f in (fn, *nested):
+        _note_yes_no(f)
 
 
 def to_jsonable(x: Any) -> Any:
@@ -218,6 +235,18 @@ def _finite(x, path="args"):
             _finite(v, f"{path}[{i}]")
 
 
+def _no_text_yes_no(x, path="args"):
+    """Refuse text for a yes/no input: any non-empty text, even "no", would count as yes."""
+    if isinstance(x, dict):
+        for k, v in x.items():
+            if k in YES_NO and isinstance(v, str):
+                raise ValueError(f"{path}.{k} must be true or false (without quotes), not the text {v!r}")
+            _no_text_yes_no(v, f"{path}.{k}")
+    elif isinstance(x, list):
+        for i, v in enumerate(x):
+            _no_text_yes_no(v, f"{path}[{i}]")
+
+
 def run(name: str, args: dict | None = None) -> dict:
     if name not in COMMANDS:
         return {"error": f"unknown command {name!r}", "available": sorted(COMMANDS)}
@@ -227,6 +256,7 @@ def run(name: str, args: dict | None = None) -> dict:
         return {"error": "arguments must be a JSON object, e.g. '{\"taxable_income\": 50000}'"}
     try:
         _finite(args)
+        _no_text_yes_no(args)
         result = COMMANDS[name](**args)
         out = {"command": name, "inputs": args, "result": to_jsonable(result)}
         _finite(out["result"], "result")
@@ -248,7 +278,9 @@ def _load_optional_modules():
         importlib.import_module(mod)
     # When run as ``python -m taxkit.api`` this module is __main__, a different object from
     # ``taxkit.api`` (where add-ons register), so merge the registries.
-    COMMANDS.update(importlib.import_module("taxkit.api").COMMANDS)
+    registered = importlib.import_module("taxkit.api")
+    COMMANDS.update(registered.COMMANDS)
+    YES_NO.update(registered.YES_NO)
 
 
 def main(argv=None) -> int:
