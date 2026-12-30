@@ -267,6 +267,14 @@ def capital(ck):
                            (C, "improve"): 0, (C, "deprec"): 0, (C, "use121"): "Yes", (C, "h_status"): "S",
                            (C, "h_own"): 12, (C, "h_use"): 18, (C, "h_partial"): "Yes"},
              {(C, "excl"): 125_000, (C, "recognized"): 675_000})
+    for y in (2025, 2026, 2027):
+        for st in ("S", "MFJ", "MFS", "HOH", "QSS"):
+            for used, partial, surv in [(24, False, False), (24, False, True), (18, False, True), (18, True, False),
+                                        (18, True, True)]:
+                ck.check(f"Home sale {st} surv={surv}",
+                         {**year(y), (C, "h_status"): st, (C, "h_own"): 24, (C, "h_use"): used,
+                          (C, "h_partial"): "Yes" if partial else "No", (C, "h_surv"): "Yes" if surv else "No"},
+                         {(C, "excl"): prop.home_sale_exclusion(st, y, 24, used, partial, surv)})
     rnd = random.Random(3)
     cases = [(0, 120_000, 131_000, 0, 0, 0), (0, 120_000, 118_900, 0, 0, 0), (0, 120_000, 109_000, 0, 0, 0),
              (0, 10_000, 15_000, 0, 0, 0), (0, 100_000, 15_000, 0, 0, 0)]

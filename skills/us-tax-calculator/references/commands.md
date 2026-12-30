@@ -176,9 +176,9 @@ Args: `amount_realized_`=**required**, `adjusted_basis_`=**required**, `personal
 
 ### `home_sale_exclusion`
 
-Sec. 121: $250K / $500K if owned AND used 24 of the last 60 months. Reduced exclusion (months/24) for health, job change or unforeseen events.
+Sec. 121: $250K / $500K if owned AND used 24 of the last 60 months. Reduced exclusion (months/24) for health, job change or unforeseen events. ``surviving_spouse``: $500K under Sec. 121(b)(4) for a widow or widower, whatever the filing status. Set it only if not remarried at the sale, the sale is not later than 2 years after the date of death, and just before the death the couple met Sec. 121(b)(2)(A): either spouse owned the home 24 months, both used it 24 months, and neither had excluded gain on another sale in the prior 2 years. As for any seller, no exclusion applies if another sale within 2 years before this one used it (Sec. 121(b)(3)). An unremarried survivor's months include those the late spouse owned and used the home (Sec. 121(d)(2)).
 
-Args: `status`=**required**, `year`=2026, `months_owned`=24, `months_used`=24, `partial_reason`=False
+Args: `status`=**required**, `year`=2026, `months_owned`=24, `months_used`=24, `partial_reason`=False, `surviving_spouse`=False
 
 ### `net_capital_gains`
 

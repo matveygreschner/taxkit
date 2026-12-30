@@ -201,6 +201,24 @@ class TestIncome:
         assert prop.home_sale_exclusion("S", Y, 12, 12, partial_reason=True) == 125_000
         assert prop.sale(1_000_000, 200_000, sec121_exclusion=500_000).recognized == 300_000
 
+    @pytest.mark.parametrize("year", [2025, 2026, 2027])
+    @pytest.mark.parametrize("status", ["S", "HOH", "QSS"])
+    def test_home_sale_surviving_spouse(self, status, year):
+        """IRC 121(b)(4), (c)(1) and (d)(2)."""
+        # sold within 2 years of the death, joint requirements met just before it
+        assert prop.home_sale_exclusion(status, year, surviving_spouse=True) == 500_000
+        # sold later than 2 years after the death, or requirements not met before it: the single limit
+        assert prop.home_sale_exclusion(status, year, surviving_spouse=False) == 250_000
+        assert prop.home_sale_exclusion(status, year) == 250_000
+        # survivor moved out: 18 of the last 60 months left at the sale
+        assert prop.home_sale_exclusion(status, year, 24, 18, surviving_spouse=True) == 0
+        assert prop.home_sale_exclusion(status, year, 24, 18, partial_reason=True, surviving_spouse=True) == 375_000
+        assert prop.home_sale_exclusion(status, year, 24, 18, partial_reason=True) == 187_500
+
+    def test_home_sale_surviving_spouse_year_of_death(self):
+        """A joint return for the year of death already has the $500,000 limit."""
+        assert prop.home_sale_exclusion("MFJ", Y, surviving_spouse=True) == 500_000
+
     def test_oid_cd(self):
         rows = inc.oid_accrual(10_000, 0.05, 4)
         assert [r[1] for r in rows] == [500.0, 525.0, 551.25, 578.81]
