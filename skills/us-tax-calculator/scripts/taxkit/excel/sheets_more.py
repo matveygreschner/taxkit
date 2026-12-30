@@ -327,7 +327,8 @@ def build_capital(wb, reg):
     c.inp("h_partial", "  Health / job / unforeseen reason?", "No", "text", choices="yesno")
     c.inp("h_surv", "  Surviving spouse, sold within 2 years of death?", "No", "text", choices="yesno",
           note="Sec. 121(b)(4). Yes only if not remarried and, just before the death, either spouse had owned "
-               "and both had used it 24 months, with no other exclusion in 2 years")
+               "and both had used it 24 months, with no other exclusion in the 2 years before the death or this sale. "
+               "Months above include the late spouse's, Sec. 121(d)(2)")
     c.calc("h_limit", "  Limit used (MFJ = joint amount)", "IF({h_surv}=" + YES + ",\"MFJ\",{h_status})", "text")
     c.calc("excl", "Sec. 121 exclusion available", "IF(MIN({h_own},{h_use})>=24,{PS:home_sale_exclusion:h_limit},"
                                                    "IF({h_partial}=" + YES + ",ROUND({PS:home_sale_exclusion:h_limit}"

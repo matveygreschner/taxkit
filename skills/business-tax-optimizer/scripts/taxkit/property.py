@@ -53,7 +53,8 @@ def home_sale_exclusion(status: str, year: int = DEFAULT_YEAR, months_owned: int
     ``surviving_spouse``: $500K under Sec. 121(b)(4) for a widow or widower, whatever the filing status. Set it
     only if not remarried at the sale, the sale is not later than 2 years after the date of death, and just
     before the death the couple met Sec. 121(b)(2)(A): either spouse owned the home 24 months, both used it
-    24 months, and neither had excluded gain on another sale in the prior 2 years.
+    24 months, and neither had excluded gain on another sale in the prior 2 years. As for any seller, no
+    exclusion applies if another sale within 2 years before this one used it (Sec. 121(b)(3)).
     An unremarried survivor's months include those the late spouse owned and used the home (Sec. 121(d)(2))."""
     full = param("home_sale_exclusion", year, status)
     if surviving_spouse:
