@@ -555,6 +555,62 @@ class TestFormAndStatuteRegressions:
         assert {"ads_table", "property_damages_taxable"} <= set(api.COMMANDS)
 
 
+class TestQSSUsesNonJointAmounts:
+    """Only a joint return gets the joint figures; a surviving spouse is treated like single."""
+
+    YEARS = pytest.mark.parametrize("year", [2025, 2026, 2027])
+
+    @YEARS
+    def test_senior_phaseout_like_single(self, year):
+        assert ind.senior_deduction(1, 100_000, "QSS", year) == ind.senior_deduction(1, 100_000, "S", year) == 4_500
+
+    @YEARS
+    def test_overtime_cap_like_single(self, year):
+        assert ind.overtime_deduction(40_000, 50_000, "QSS", year) == 12_500
+
+    @YEARS
+    def test_tips_phaseout_like_single(self, year):
+        assert ind.tips_deduction(10_000, 200_000, "QSS", year) == ind.tips_deduction(10_000, 200_000, "S", year)
+
+    @YEARS
+    @pytest.mark.parametrize("name", ["car_interest_phaseout_start", "qbi_phase_range", "qbi_threshold"])
+    def test_param_like_single(self, name, year):
+        from taxkit.params import param
+        assert param(name, year, "QSS") == param(name, year, "S")
+
+
+class TestSchedule1ARoundingAndSeniorCap:
+    """Tips and overtime drop a part-$1,000 (Schedule 1-A lines 13 and 25); car interest counts it."""
+
+    OVER = pytest.mark.parametrize("over, steps", [(0, 0), (1, 0), (999, 0), (1_000, 1), (1_999, 1), (2_000, 2)])
+    STARTS = pytest.mark.parametrize("status, start", [("S", 150_000), ("QSS", 150_000), ("MFJ", 300_000)])
+
+    @STARTS
+    @OVER
+    def test_tips_and_overtime_round_down(self, status, start, over, steps):
+        assert ind.tips_deduction(10_000, start + over, status, 2026) == 10_000 - 100 * steps
+        assert ind.overtime_deduction(10_000, start + over, status, 2026) == 10_000 - 100 * steps
+
+    @pytest.mark.parametrize("status, start", [("S", 100_000), ("MFJ", 200_000)])
+    @pytest.mark.parametrize("over, steps", [(0, 0), (1, 1), (999, 1), (1_000, 1), (1_001, 2)])
+    def test_car_interest_still_rounds_up(self, status, start, over, steps):
+        assert ind.car_loan_interest_deduction(10_000, start + over, status, 2026) == 10_000 - 200 * steps
+
+    def test_child_credit_still_rounds_up(self):
+        assert ind.child_tax_credit(1, 0, 200_001, "S", 50_000, 200_001, 2026).nonrefundable_used == 2_150
+
+    @pytest.mark.parametrize("status, expected", [("S", 6_000), ("HOH", 6_000), ("QSS", 6_000), ("MFJ", 12_000), ("MFS", 0)])
+    def test_senior_counts_a_spouse_only_on_a_joint_return(self, status, expected):
+        assert ind.senior_deduction(2, 50_000, status, 2026) == expected
+        assert ind.senior_deduction(3, 50_000, status, 2026) == expected
+
+    @pytest.mark.parametrize("hair", [-3e-11, 0, 3e-11])
+    def test_cents_that_add_up_a_hair_off_do_not_move_a_step(self, hair):
+        assert ind.tips_deduction(10_000, 151_000 + hair, "S", 2026) == 9_900
+        assert ind.overtime_deduction(10_000, 151_000 + hair, "S", 2026) == 9_900
+        assert ind.car_loan_interest_deduction(10_000, 101_000 + hair, "S", 2026) == 9_800
+
+
 class TestCodexRegressionsIndividual:
     """Individual-engine cases from the independent Codex review (each was a confirmed bug)."""
 

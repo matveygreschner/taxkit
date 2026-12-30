@@ -130,7 +130,7 @@ def form_1040(ck: Checker, fuzz: int):
              (dict(status="S", wages=900_000, other_qbi=150_000), big, 2026)]
     rnd_cr = random.Random(13)   # separate stream so the cases below keep their existing inputs
     for _ in range(fuzz):
-        st = rnd.choice(["S", "MFJ", "MFS", "HOH"])
+        st = rnd.choice(["S", "MFJ", "MFS", "HOH", "QSS"])
         b = dict(status=st, wages=round(rnd.uniform(0, 400_000), 2), taxable_interest=round(rnd.uniform(0, 20_000), 2),
                  se_person_wages=round(rnd.choice([0, rnd.uniform(0, 200_000)]), 2),
                  num_seniors=0,
