@@ -2,6 +2,10 @@
 (``formulas``) and compare every key output against the Python engine.
 
     python scripts/verify_workbook.py workbook/TaxKit.xlsx [--fuzz 40]
+    python scripts/verify_workbook.py workbook/TaxKit.xlsx --blanks
+
+``--blanks`` instead clears each input cell in turn (in a saved copy) and checks
+that every cell matches the result of typing 0.
 
 Exit code 0 only if every comparison matches within $0.01 (or 1e-6 for rates).
 """
@@ -9,14 +13,18 @@ from __future__ import annotations
 
 import argparse
 import json
+import multiprocessing
 import random
 import sys
+import tempfile
 import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 import formulas  # noqa: E402
+import openpyxl  # noqa: E402
+import schedula  # noqa: E402
 
 from taxkit import depreciation as dep  # noqa: E402
 from taxkit import entities as ent  # noqa: E402
@@ -26,8 +34,13 @@ from taxkit import losses as los  # noqa: E402
 from taxkit import payroll as pay  # noqa: E402
 from taxkit import property as prop  # noqa: E402
 from taxkit import retirement as ret  # noqa: E402
+from taxkit.excel.core import FILL_INPUT  # noqa: E402
 from taxkit.form1040 import Return1040, compute_return  # noqa: E402
 from taxkit.rates import income_tax, per_band_min_tax  # noqa: E402
+
+
+# numeric inputs where an empty cell is not the same thing as 0: {(sheet, address): reason}
+NOT_ZERO: dict = {}
 
 
 class Book:
@@ -354,7 +367,7 @@ def depreciation(ck):
     for su, m in [(52_000, 12), (60_000, 6), (20_000, 3)]:
         ck.check("Startup", {(D, "su"): su, (D, "su_m"): m}, {(D, "su_y1"): dep.startup_costs(su, m)[0]})
     # filling only the first mileage box must not pick up miles from the second
-    for y, exp in [(2025, 7_000), (2026, 7_250)]:
+    for y, exp in [(2025, 7_000), (2026, 7_250), (2027, 7_650)]:
         ck.check("Mileage, one box", {**year(y), (D, "miles"): 10_000}, {(D, "mile_d"): exp})
     ck.check("Mileage, split year", {**year(2026), (D, "miles"): 6_000, (D, "miles_jul"): 4_000}, {(D, "mile_d"): 7_390})
 
@@ -422,11 +435,85 @@ def retirement(ck):
                  {(R, "sep"): ret.sep_deduction(inc_, 7_064.78, 2026, method=m)})
 
 
+def input_cells(path: Path) -> tuple:
+    """Input cells to clear, and those left alone with the reason."""
+    clear, skipped = [], []
+    for ws in openpyxl.load_workbook(path).worksheets:
+        for c in (c for row in ws.iter_rows() for c in row):
+            if c.fill.fgColor.rgb != FILL_INPUT.fgColor.rgb:
+                continue
+            if isinstance(c.value, str) and not c.value.startswith("="):
+                skipped.append((ws.title, c.coordinate, "text or choice cell: 0 is not one of its values"))
+            elif (ws.title, c.coordinate) in NOT_ZERO:
+                skipped.append((ws.title, c.coordinate, NOT_ZERO[ws.title, c.coordinate]))
+            else:
+                clear.append((ws.title, c.coordinate))
+    return clear, skipped
+
+
+def _value(sol, key):
+    v = sol[key].value[0, 0]
+    return 0 if v is schedula.EMPTY else v
+
+
+def blank_differences(book: Book, path: Path, cell: tuple) -> list:
+    """Cells whose value differs between ``cell`` cleared and ``cell`` = 0.
+
+    The engine ignores an EMPTY input and keeps the stored value, so the cell has
+    to be cleared in a saved copy of the workbook.
+    """
+    wb = openpyxl.load_workbook(path)
+    wb[cell[0]][cell[1]].value = None
+    with tempfile.TemporaryDirectory() as tmp:
+        copy = Path(tmp) / path.name  # same file name, so cell keys match the original's
+        wb.save(copy)
+        blank = formulas.ExcelModel().loads(str(copy)).finish().calculate()
+    zero = book.model.calculate(inputs={book.key(*cell): 0})
+    out = []
+    for o in zero:
+        if o == book.key(*cell) or "!" not in o or ":" in o.rsplit("!", 1)[1]:
+            continue
+        b, z = _value(blank, o) if o in blank else 0, _value(zero, o)
+        try:
+            same = abs(float(b) - float(z)) < 1e-6
+        except (TypeError, ValueError):
+            same = str(b) == str(z)
+        if not same:
+            out.append(f"{cell[0]}!{cell[1]} -> {o.split(']')[1]} blank={b} zero={z}")
+    return out
+
+
+def check_blanks(path: Path) -> int:
+    book, (cells, skipped), t = Book(path), input_cells(path), time.time()
+    if "fork" in multiprocessing.get_all_start_methods():  # forked workers share the compiled model
+        global _job
+        _job = (book, path)
+        with multiprocessing.get_context("fork").Pool(min(6, multiprocessing.cpu_count())) as pool:
+            found = pool.map(_blank_worker, cells, chunksize=1)
+    else:
+        found = [blank_differences(book, path, c) for c in cells]
+    bad = [f for f in found if f]
+    print(f"{len(cells)} inputs on {len({s for s, _ in cells})} sheets cleared in {time.time() - t:.1f}s, "
+          f"{len(bad)} differ from typing 0")
+    for f in bad:
+        print("  BLANK", f[0], f"(+{len(f) - 1} more cells)" if len(f) > 1 else "")
+    for sheet, addr, why in skipped:
+        print(f"  not cleared: {sheet}!{addr} ({why})")
+    return len(bad)
+
+
+def _blank_worker(cell):
+    return blank_differences(*_job, cell)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("workbook", nargs="?", default="workbook/TaxKit.xlsx")
     ap.add_argument("--fuzz", type=int, default=25, help="random scenarios for Tax_Calc and Form_1040")
+    ap.add_argument("--blanks", action="store_true", help="check that clearing any input cell equals typing 0")
     a = ap.parse_args()
+    if a.blanks:
+        sys.exit(1 if check_blanks(Path(a.workbook)) else 0)
     book = Book(Path(a.workbook))
     ck = Checker(book)
     t = time.time()
