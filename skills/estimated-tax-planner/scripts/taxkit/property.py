@@ -47,10 +47,17 @@ def sale(amount_realized_: float, adjusted_basis_: float, personal_use: bool = F
 
 
 def home_sale_exclusion(status: str, year: int = DEFAULT_YEAR, months_owned: int = 24, months_used: int = 24,
-                        partial_reason: bool = False) -> float:
+                        partial_reason: bool = False, surviving_spouse: bool = False) -> float:
     """Sec. 121: $250K / $500K if owned AND used 24 of the last 60 months.
-    Reduced exclusion (months/24) for health, job change or unforeseen events."""
+    Reduced exclusion (months/24) for health, job change or unforeseen events.
+    ``surviving_spouse``: $500K under Sec. 121(b)(4) for a widow or widower, whatever the filing status. Set it
+    only if not remarried at the sale, the sale is not later than 2 years after the date of death, and just
+    before the death the couple met Sec. 121(b)(2)(A): either spouse owned the home 24 months, both used it
+    24 months, and neither had excluded gain on another sale in the prior 2 years.
+    An unremarried survivor's months include those the late spouse owned and used the home (Sec. 121(d)(2))."""
     full = param("home_sale_exclusion", year, status)
+    if surviving_spouse:
+        full = param("home_sale_exclusion", year, "MFJ")
     qualifying = min(months_owned, months_used)
     if qualifying >= 24:
         return full
