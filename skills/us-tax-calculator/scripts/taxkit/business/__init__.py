@@ -19,7 +19,7 @@ def _scan(profile: dict | None = None, only_applicable: bool = False, format: st
     return opps
 
 
-api.register("business_scan", _scan)
+api.register("business_scan", _scan, CompanyProfile, Asset)
 api.register("compare_entities", compare_entities)
 api.register("reasonable_comp_sweep", reasonable_comp_sweep)
 api.register("qbi_deduction_full", qbi_deduction_full)
