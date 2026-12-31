@@ -1,4 +1,4 @@
-"""Text for a yes/no input ("no", "false") is truthy in Python, so the JSON interface must refuse it."""
+"""Text or a list for a yes/no input ("no", ["no"]) is truthy in Python, so the JSON interface must refuse it."""
 import inspect
 import json
 import re
@@ -72,6 +72,13 @@ def test_yes_no_keys_read_from_plain_dicts_are_listed():
 def test_text_is_never_guessed(text):
     out = api.run("home_sale_exclusion", {"status": "S", "months_used": 18, "partial_reason": text})
     assert refused(out, "partial_reason") and "result" not in out
+
+
+@pytest.mark.parametrize("value", [["no"], [False], [], {"value": False}, {}])
+def test_lists_and_objects_are_refused(value):
+    assert refused(api.run("home_sale_exclusion", {"status": "S", "months_used": 18, "partial_reason": value}),
+                   "partial_reason")
+    assert refused(api.run("business_scan", {"profile": {"sstb": value}}), "sstb")
 
 
 def test_error_names_the_nested_path():

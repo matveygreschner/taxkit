@@ -257,3 +257,12 @@ class TestYearEndProjection:
         assert out["result"]["penalty_if_nothing_changes"] == pytest.approx(110.63)
         assert "error" in api.run("underpayment_penalty", {"required_installments": [{"due": "2027-01-15",
                                                                                       "required": 1}], "year": 2026})
+
+
+@pytest.mark.parametrize("prior", [[1], [], "20000", 20_000, True, {}, {"agi": 90_000}])
+@pytest.mark.parametrize("command,args", [
+    ("safe_harbor", {"current_tax": 20_000, "withholding": 0, "status": "S"}),
+    ("year_end_projection", {"return_inputs": {"wages": 150_000}, "as_of": "2026-10-01"}),
+])
+def test_wrong_shaped_prior_year_gives_a_clear_error(command, args, prior):
+    assert "ValueError: prior_year" in api.run(command, {**args, "prior_year": prior}).get("error", "")

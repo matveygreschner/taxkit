@@ -42,6 +42,8 @@ class SafeHarborResult:
 def _prior_year_tax(prior: dict, status: str, notes: list) -> float:
     """Prior-year tax for the safe harbor, combining or allocating when filing status changed
     (Form 2210 instructions / Pub. 505 ch. 4)."""
+    if "tax" not in prior:
+        raise ValueError("prior_year needs tax (the prior year's total tax)")
     tax = float(prior["tax"])
     pst = prior.get("status", status)
     if status == "MFJ" and pst == "MFS":
@@ -74,6 +76,9 @@ def safe_harbor(current_tax: float, withholding: float, status: str, year: int =
     ``current_tax`` is the Form 2210 line 4 amount (total tax less refundable credits).
     ``prior_year`` = {"tax", "agi", "status", "full_12_months": True, "spouse_separate_tax", "own_separate_tax"}
     or None when there is no prior-year return (then only the 90% harbor applies)."""
+    if prior_year is not None and not isinstance(prior_year, dict):
+        raise ValueError('prior_year must be an object such as {"tax": 20000, "agi": 120000, "status": "S"}, '
+                         f"not {prior_year!r}")
     notes: List[str] = []
     after_wh = current_tax - withholding
     base = SafeHarborResult(year, round(current_tax, 2), round(withholding, 2), False, "", 0.0, "", 0.0, None,
