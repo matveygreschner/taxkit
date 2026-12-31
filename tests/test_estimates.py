@@ -266,3 +266,29 @@ class TestYearEndProjection:
 ])
 def test_wrong_shaped_prior_year_gives_a_clear_error(command, args, prior):
     assert "ValueError: prior_year" in api.run(command, {**args, "prior_year": prior}).get("error", "")
+
+
+class TestPriorYearWithoutAgi:
+    @staticmethod
+    def notes(prior, status="S", **kw):
+        r = safe_harbor(40_000, 0, status, 2026, prior_year=prior, **kw)
+        return r, [n for n in r.notes if "no agi" in n]
+
+    @pytest.mark.parametrize("status,threshold", [("S", "$150,000"), ("MFS", "$75,000")])
+    def test_warns_and_keeps_the_numbers(self, status, threshold):
+        r, found = self.notes({"tax": 20_000}, status)
+        assert (r.required_annual_payment, r.prior_year_pct) == (20_000, 1.0)
+        assert len(found) == 1 and all(s in found[0] for s in ("100%", "110%", threshold, "enter prior_year agi"))
+
+    def test_no_warning_when_agi_is_given_or_cannot_matter(self):
+        for agi in (0, 100_000, 200_000):
+            assert self.notes({"tax": 20_000, "agi": agi})[1] == []
+        assert self.notes({"tax": 20_000}, farmer_fisherman=True)[1] == []
+        assert self.notes({"tax": 20_000, "full_12_months": False})[1] == []
+        assert self.notes(None)[1] == []
+
+    def test_projection_carries_the_warning(self):
+        args = {"return_inputs": {"wages": 150_000}, "as_of": "2026-10-01", "rate_assumption": "hold_last"}
+        for prior, warned in (({"tax": 20_000}, True), ({"tax": 20_000, "agi": 100_000}, False)):
+            sh = api.run("year_end_projection", {**args, "prior_year": prior})["result"]["safe_harbor"]
+            assert any("no agi" in n for n in sh["notes"]) is warned

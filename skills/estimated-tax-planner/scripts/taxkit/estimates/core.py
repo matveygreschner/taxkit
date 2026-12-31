@@ -75,7 +75,8 @@ def safe_harbor(current_tax: float, withholding: float, status: str, year: int =
 
     ``current_tax`` is the Form 2210 line 4 amount (total tax less refundable credits).
     ``prior_year`` = {"tax", "agi", "status", "full_12_months": True, "spouse_separate_tax", "own_separate_tax"}
-    or None when there is no prior-year return (then only the 90% harbor applies)."""
+    or None when there is no prior-year return (then only the 90% harbor applies). ``agi`` decides between 100%
+    and 110% of prior-year tax; without it 100% is used and a note says so."""
     if prior_year is not None and not isinstance(prior_year, dict):
         raise ValueError('prior_year must be an object such as {"tax": 20000, "agi": 120000, "status": "S"}, '
                          f"not {prior_year!r}")
@@ -110,6 +111,10 @@ def safe_harbor(current_tax: float, withholding: float, status: str, year: int =
         ppct = param("est_prior_year_pct_high" if high else "est_prior_year_pct", year)
         if farmer_fisherman:
             ppct = 1.0        # the 110% rule doesn't apply to farmers and fishermen
+        elif "agi" not in prior_year:
+            notes.append(f"prior_year has no agi, so {ppct:.0%} of prior-year tax was used. If prior-year AGI was over "
+                         f"${thr:,.0f}, the rate is {param('est_prior_year_pct_high', year):.0%} "
+                         "(IRC 6654(d)(1)(C)): enter prior_year agi to be sure.")
         base.prior_year_amount, base.prior_year_pct = round(ppct * ptax, 2), ppct
         if ppct * ptax < req:
             req = ppct * ptax
