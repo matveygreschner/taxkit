@@ -93,7 +93,32 @@ class Result1040:
     warnings: List[str] = field(default_factory=list)
 
 
+# Amounts and counts that can't be below zero on a real return. Left out on purpose, because a negative can be right:
+# net_capital_gain, net_ltcg_for_rates, schedule_c_profit, other_income, other_adjustments, other_qbi,
+# net_investment_income, taxable_interest (bond adjustments), and itemized other, net_investment_income and magi.
+NEVER_NEGATIVE = (
+    "wages", "ordinary_dividends", "qualified_dividends", "se_person_wages", "taxable_social_security",
+    "se_health_insurance", "se_retirement", "ira_deduction", "student_loan_interest", "educator_expenses",
+    "educator_expenses_spouse", "alimony_paid", "age65_or_blind_boxes", "num_seniors", "qualified_tips",
+    "qualified_overtime", "car_loan_interest", "qbi_override", "qbi_w2_wages", "qbi_ubia", "qualifying_children",
+    "other_dependents", "other_credits", "eitc", "withholding", "estimated_payments",
+    "itemized.medical_expenses", "itemized.state_local_taxes", "itemized.mortgage_interest",
+    "itemized.mortgage_avg_balance", "itemized.investment_interest", "itemized.charity_cash_public",
+    "itemized.charity_property_public", "itemized.charity_cash_private", "itemized.charity_property_private",
+    "itemized.casualty_loss_allowed", "itemized.gambling_losses", "itemized.gambling_winnings",
+)
+
+
+def _check_not_negative(r: Return1040) -> None:
+    amounts = {**vars(r), **{f"itemized.{k}": v for k, v in {**r.itemized}.items()}}
+    for name in NEVER_NEGATIVE:
+        v = amounts.get(name)
+        if v is not None and v < 0:
+            raise ValueError(f"{name} can't be negative (got {v!r}): enter a positive amount, or 0 if there is none")
+
+
 def compute_return(r: Return1040) -> Result1040:
+    _check_not_negative(r)
     y, s = r.year, r.status
     warnings: List[str] = []
     se_w2 = r.se_person_wages if r.se_person_wages is not None else (0.0 if s == "MFJ" else r.wages)
