@@ -6,7 +6,7 @@
     echo '{"wages": 150000, "status": "MFJ"}' | python -m taxkit.api form_1040 -
 
 Output is always JSON: {"command": ..., "inputs": ..., "result": ...} or {"error": ...}.
-Yes/no inputs take true or false; text such as "no" is refused.
+Yes/no inputs take true or false; text such as "no", or a list, is refused.
 """
 from __future__ import annotations
 
@@ -235,16 +235,16 @@ def _finite(x, path="args"):
             _finite(v, f"{path}[{i}]")
 
 
-def _no_text_yes_no(x, path="args"):
-    """Refuse text for a yes/no input: any non-empty text, even "no", would count as yes."""
+def _check_yes_no(x, path="args"):
+    """Refuse text, a list or an object for a yes/no input: if not empty, even "no" or ["no"] would count as yes."""
     if isinstance(x, dict):
         for k, v in x.items():
-            if k in YES_NO and isinstance(v, str):
-                raise ValueError(f"{path}.{k} must be true or false (without quotes), not the text {v!r}")
-            _no_text_yes_no(v, f"{path}.{k}")
+            if k in YES_NO and isinstance(v, (str, list, dict)):
+                raise ValueError(f"{path}.{k} must be true or false (without quotes), not {v!r}")
+            _check_yes_no(v, f"{path}.{k}")
     elif isinstance(x, list):
         for i, v in enumerate(x):
-            _no_text_yes_no(v, f"{path}[{i}]")
+            _check_yes_no(v, f"{path}[{i}]")
 
 
 def run(name: str, args: dict | None = None) -> dict:
@@ -256,7 +256,7 @@ def run(name: str, args: dict | None = None) -> dict:
         return {"error": "arguments must be a JSON object, e.g. '{\"taxable_income\": 50000}'"}
     try:
         _finite(args)
-        _no_text_yes_no(args)
+        _check_yes_no(args)
         result = COMMANDS[name](**args)
         out = {"command": name, "inputs": args, "result": to_jsonable(result)}
         _finite(out["result"], "result")
