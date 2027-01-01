@@ -51,7 +51,11 @@ def _form_1040(**kw):
 
     ``other_credits`` (nonrefundable) are taken before the child tax credit, so a child credit they
     crowd out can come back as refundable ACTC. From 2026 itemized deductions are cut by the 2/37
-    limit, measured on taxable income after the QBI deduction."""
+    limit, measured on taxable income after the QBI deduction.
+
+    Enter deductions, credits and payments as positive amounts: a negative one is refused. Amounts that can be a
+    loss (net_capital_gain, schedule_c_profit, other_income, other_qbi) or an adjustment (other_adjustments) may
+    be negative."""
     return compute_return(Return1040(**kw))
 
 
